@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Course } from '../types';
 import { CourseStatusBadge } from './CourseStatusBadge';
+import { CfpLogo } from './CfpLogo';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
 import { getCategoryIcon, getCategoryTheme } from '../utils/categoryIcons';
+import { downloadCoursePdf, formatGenerationTimestamp } from '../utils/coursePrintHelper';
 import {
   X,
   CheckCircle2,
@@ -14,6 +16,7 @@ import {
   MapPin,
   Share2,
   Printer,
+  FileDown,
   ChevronLeft,
   ChevronRight,
   AlertCircle,
@@ -63,6 +66,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
 
   const [activeTab, setActiveTab] = useState<ModalTabId>('requisitos');
   const [copied, setCopied] = useState(false);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
+  const [generatedAt, setGeneratedAt] = useState<string>(() => formatGenerationTimestamp());
 
   // Touch swipe state for cycling between tabs
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -117,6 +122,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
       );
       const firstHasPerfil = Boolean(course.perfilEgreso && course.perfilEgreso.trim().length > 0);
       setActiveTab(firstHasPlan ? 'plan' : firstHasPerfil ? 'perfil' : 'requisitos');
+      setGeneratedAt(formatGenerationTimestamp());
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
@@ -189,95 +195,173 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
   const categoryTheme = getCategoryTheme(course.categoria);
 
   const handlePrint = () => {
-    window.print();
+    setPrintNotice(null);
+    setGeneratedAt(formatGenerationTimestamp());
+
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+
+    let beforePrintFired = false;
+    const onBeforePrint = () => {
+      beforePrintFired = true;
+    };
+    const onAfterPrint = () => {
+      document.body.style.overflow = 'hidden';
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
+
+    // Unlock scroll so browsers print all pages of the course sheet instead of clipping to 1 viewport
+    document.body.style.overflow = 'visible';
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+
+    try {
+      window.print();
+    } catch {
+      // Fall through to sandbox fallback
+    }
+
+    window.setTimeout(() => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      document.body.style.overflow = 'hidden';
+
+      // If running inside a sandboxed preview iframe that silently blocks window.print(),
+      // generate and download a real A4 PDF directly instead.
+      if (!beforePrintFired && inIframe) {
+        downloadCoursePdf(course, certs);
+        setPrintNotice(
+          'Esta vista previa embebida bloquea la ventana de impresión del navegador, por lo que se descargó directamente la ficha en PDF (en la web publicada abre la impresora del navegador).'
+        );
+        window.setTimeout(() => setPrintNotice(null), 6500);
+      }
+    }, 350);
   };
 
-  return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#00183b]/60 backdrop-blur-xs p-2.5 sm:p-4 md:p-6 lg:p-8 animate-in fade-in duration-200 flex justify-center items-start"
-    >
-      <div className="relative my-4 sm:my-6 w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden">
-        {/* Category Brand Gradient Bar */}
-        <div className={`h-1.5 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
+  const handleDownloadPdf = () => {
+    setPrintNotice(null);
+    downloadCoursePdf(course, certs);
+  };
 
-        {/* Header with Badges and Close Button */}
-        <div className="border-b border-[#E2E8F0] bg-[#F7F9FC] px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Top Badges Row matching Image 2 */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Category Badge */}
-              <div className="inline-flex rounded-full bg-white shadow-2xs">
-                <div
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${categoryTheme.pillClass}`}
-                >
-                  {getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0')}
-                  <span>{course.categoria}</span>
+  const printableDocs =
+    course.documentacion && course.documentacion.length > 0
+      ? course.documentacion
+      : [
+          'Fotocopia de DNI (anverso y reverso)',
+          'Certificado de escolaridad primaria o secundaria según corresponda',
+          '1 Foto carnet 4x4 para legajo estudiantil',
+        ];
+
+  return (
+    <>
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+        className="print:hidden fixed inset-0 z-50 overflow-y-auto bg-[#00183b]/60 backdrop-blur-xs p-2.5 sm:p-4 md:p-6 lg:p-8 animate-in fade-in duration-200 flex justify-center items-start"
+      >
+        <div className="relative my-4 sm:my-6 w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden">
+          {/* Category Brand Gradient Bar */}
+          <div className={`h-1.5 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
+
+          {/* Header with Badges and Close Button */}
+          <div className="border-b border-[#E2E8F0] bg-[#F7F9FC] px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Top Badges Row matching Image 2 */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Category Badge */}
+                <div className="inline-flex rounded-full bg-white shadow-2xs">
+                  <div
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${categoryTheme.pillClass}`}
+                  >
+                    {getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0')}
+                    <span>{course.categoria}</span>
+                  </div>
                 </div>
+
+                {/* Enrollment Status Badge */}
+                <CourseStatusBadge
+                  status={course.estado}
+                  ciclo={course.ciclo}
+                  variant="modal"
+                />
+
+                {/* Official Chubut Ministry Seal / Certificates Badges */}
+                {certs.length > 0 ? (
+                  certs.map((cert, idx) => (
+                    <div
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF0F7] px-3 py-1 text-xs font-semibold text-[#0F2D59] border border-[#CBD5E1]/60 shadow-2xs max-w-full"
+                      title={cert}
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
+                      <span className="truncate max-w-[260px] sm:max-w-none">{cert}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF0F7] px-3 py-1 text-xs font-semibold text-[#0F2D59]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
+                    <span>Título Oficial • Ministerio de Educación / INET / CFE</span>
+                  </div>
+                )}
               </div>
 
-              {/* Enrollment Status Badge */}
-              <CourseStatusBadge
-                status={course.estado}
-                ciclo={course.ciclo}
-                variant="modal"
-              />
-
-              {/* Official Chubut Ministry Seal / Certificates Badges */}
-              {certs.length > 0 ? (
-                certs.map((cert, idx) => (
-                  <div
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF0F7] px-3 py-1 text-xs font-semibold text-[#0F2D59] border border-[#CBD5E1]/60 shadow-2xs max-w-full"
-                    title={cert}
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
-                    <span className="truncate max-w-[260px] sm:max-w-none">{cert}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF0F7] px-3 py-1 text-xs font-semibold text-[#0F2D59]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
-                  <span>Título Oficial • Ministerio de Educación / INET / CFE</span>
-                </div>
-              )}
+              {/* Action Buttons & Close */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  title="Compartir enlace del curso"
+                  className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#0F2D59] transition-colors cursor-pointer"
+                  aria-label="Compartir"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  title="Descargar ficha del curso en PDF"
+                  className="inline-flex rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#0F2D59] transition-colors cursor-pointer"
+                  aria-label="Descargar PDF"
+                >
+                  <FileDown className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  title="Imprimir ficha del curso"
+                  className="inline-flex rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#0F2D59] transition-colors cursor-pointer"
+                  aria-label="Imprimir ficha"
+                >
+                  <Printer className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#B71322] transition-colors ml-1 cursor-pointer"
+                  aria-label="Cerrar modal"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
-            {/* Action Buttons & Close */}
-            <div className="flex items-center gap-1">
-              <button
-                onClick={handleShare}
-                title="Compartir enlace del curso"
-                className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#0F2D59] transition-colors"
-                aria-label="Compartir"
-              >
-                <Share2 className="h-4 w-4" />
-              </button>
-              <button
-                onClick={handlePrint}
-                title="Imprimir ficha del curso"
-                className="hidden sm:inline-flex rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#0F2D59] transition-colors"
-                aria-label="Imprimir ficha"
-              >
-                <Printer className="h-4 w-4" />
-              </button>
-              <button
-                onClick={onClose}
-                className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-[#B71322] transition-colors ml-1"
-                aria-label="Cerrar modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
+            {copied && (
+              <div className="mt-2 text-right text-xs font-medium text-emerald-600 animate-in fade-in">
+                ✓ ¡Enlace copiado al portapapeles!
+              </div>
+            )}
 
-          {copied && (
-            <div className="mt-2 text-right text-xs font-medium text-emerald-600 animate-in fade-in">
-              ✓ ¡Enlace copiado al portapapeles!
-            </div>
-          )}
+            {printNotice && (
+              <div className="mt-2 rounded-lg border border-[#008CA8]/30 bg-[#E6F4F7] px-3 py-2 text-xs font-medium text-[#0F2D59] animate-in fade-in">
+                {printNotice}
+              </div>
+            )}
 
           {/* Course Main Title & Subtitle */}
           <div className="mt-3 sm:mt-4">
@@ -606,5 +690,183 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
         </div>
       </div>
     </div>
+
+      {/* Vista Imprimible Oficial A4 (se muestra únicamente al imprimir) */}
+      <article className="hidden print:block bg-white text-[#1E293B] space-y-4">
+        <div className="overflow-hidden rounded-xl border border-[#CBD5E1]">
+          <div className={`h-2 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
+          <div className="bg-[#F8FAFC] p-5 space-y-3">
+            <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-center gap-3">
+                <CfpLogo size={48} />
+                <div>
+                  <p className="font-heading text-sm font-extrabold text-[#0F2D59]">
+                    Centro de Formación Profesional Nº 651
+                  </p>
+                  <p className="text-xs text-[#44474F]">
+                    Puerto Madryn, Chubut • Educación Pública y Gratuita
+                  </p>
+                </div>
+              </div>
+              <div className="text-right text-xs text-[#44474F]">
+                <p className="font-bold text-[#0F2D59]">Ficha Informativa del Curso</p>
+                <p>{course.ciclo}</p>
+                <p className="text-[10px] text-[#64748B] mt-0.5">Emitido: {generatedAt}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${categoryTheme.pillClass}`}
+              >
+                {getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0')}
+                <span>{course.categoria}</span>
+              </span>
+              <CourseStatusBadge status={course.estado} variant="card" />
+              <span className="inline-flex items-center rounded-full border border-[#CBD5E1] bg-white px-3 py-0.5 text-xs font-semibold text-[#0F2D59]">
+                {course.gratuito}
+              </span>
+            </div>
+
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold text-[#0F2D59]">
+                {course.titulo}
+              </h1>
+              {course.descripcion && (
+                <p className="mt-1.5 text-xs text-[#334155] leading-relaxed">
+                  {course.descripcion}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Datos de Cursada */}
+        <div className="grid grid-cols-2 gap-3 print-avoid-break">
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+              Días y Franja Horaria
+            </span>
+            <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">
+              {course.horariosTurno} (Turno {course.turno})
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+              Duración
+            </span>
+            <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{course.duracion}</p>
+          </div>
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+              Espacio Físico Asignado
+            </span>
+            <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{course.aula}</p>
+          </div>
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+              Sede
+            </span>
+            <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{course.sede}</p>
+          </div>
+        </div>
+
+        {/* Plan de Estudio (solo si existe) */}
+        {hasPlanEstudio && (
+          <section className="rounded-xl border border-[#E2E8F0] p-4 print-avoid-break">
+            <h2 className="font-heading text-sm font-bold text-[#0F2D59] border-b border-[#F1F5F9] pb-1.5 mb-2.5">
+              Plan de Estudio
+            </h2>
+            <ul className="list-disc pl-5 space-y-1 text-xs text-[#1E293B]">
+              {course.planEstudio.map((mod) => (
+                <li key={mod.numero} className="font-medium">
+                  {mod.nombre}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Perfil de Egreso (solo si existe) */}
+        {hasPerfilEgreso && course.perfilEgreso && (
+          <section className="rounded-xl border border-[#E2E8F0] p-4 print-avoid-break">
+            <h2 className="font-heading text-sm font-bold text-[#0F2D59] border-b border-[#F1F5F9] pb-1.5 mb-2.5">
+              Perfil de Egreso
+            </h2>
+            <p className="text-xs text-[#334155] leading-relaxed whitespace-pre-line">
+              {course.perfilEgreso}
+            </p>
+          </section>
+        )}
+
+        {/* Requisitos */}
+        <section className="rounded-xl border border-[#E2E8F0] p-4 print-avoid-break">
+          <h2 className="font-heading text-sm font-bold text-[#0F2D59] border-b border-[#F1F5F9] pb-1.5 mb-2.5">
+            Requisitos de Ingreso
+          </h2>
+          <p className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-[11px] text-[#334155] mb-2.5">
+            <strong className="text-[#0F2D59]">Condición de edad:</strong> El ingreso es para mayores de 18 años. Solo pueden ingresar menores de 18 que cumplan los 18 años durante la cursada; menores que no cumplan los 18 años durante la cursada no pueden ingresar.
+          </p>
+          {course.requisitos && course.requisitos.length > 0 ? (
+            <ul className="list-disc pl-5 space-y-1 text-xs text-[#1E293B]">
+              {course.requisitos.map((req, idx) => (
+                <li key={idx}>{req}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-[#44474F]">
+              Sin requisitos correlativos técnicos previos indicados para este curso.
+            </p>
+          )}
+        </section>
+
+        {/* Documentación */}
+        <section className="rounded-xl border border-[#E2E8F0] p-4 print-avoid-break">
+          <h2 className="font-heading text-sm font-bold text-[#0F2D59] border-b border-[#F1F5F9] pb-1.5 mb-2.5">
+            Documentación a Presentar en Sede
+          </h2>
+          <ul className="list-disc pl-5 space-y-1 text-xs text-[#1E293B]">
+            {printableDocs.map((doc, idx) => (
+              <li key={idx}>{doc}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] text-[#44474F]">
+            <strong>Aclaración importante:</strong> La entrega de la documentación debe realizarse de forma presencial en la sede de cursada para confirmar la vacante definitiva.
+          </p>
+        </section>
+
+        {/* Certificaciones */}
+        {certs.length > 0 && (
+          <section className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 print-avoid-break">
+            <h2 className="font-heading text-sm font-bold text-[#0F2D59] border-b border-[#E2E8F0] pb-1.5 mb-2.5">
+              {certs.length > 1 ? 'Certificaciones Otorgadas al Finalizar' : 'Certificación Otorgada al Finalizar'}
+            </h2>
+            <ul className="list-disc pl-5 space-y-1 text-xs font-bold text-[#0F2D59]">
+              {certs.map((cert, idx) => (
+                <li key={idx}>{cert}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-[#44474F]">
+              Los títulos son emitidos por el Ministerio de Educación y avalados por el Instituto Nacional de Educación Técnica (INET) y el Consejo Federal de Educación.
+            </p>
+          </section>
+        )}
+
+        {/* Pie Institucional */}
+        <footer className="border-t border-[#CBD5E1] pt-3 text-[11px] text-[#44474F] space-y-1.5 print-avoid-break">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <strong>Sede Central:</strong> Rosales 695 • <strong>Anexo B° Roca:</strong> Comodoro Martín Rivadavia 750
+            </div>
+            <div>
+              <strong>Secretaría:</strong> Lun a Vie 08:30 a 20:45 hs • Tel: (0280) 445-0651 / 447-1234
+            </div>
+          </div>
+          <p className="text-[10px] italic text-[#64748B]">
+            Documento generado el {generatedAt}. Información sujeta a vigencia de la oferta formativa y disponibilidad de cupos.
+          </p>
+        </footer>
+      </article>
+    </>
   );
 };

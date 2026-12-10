@@ -135,72 +135,74 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-[#1E293B]">
-      {/* Barra de navegación superior institucional */}
-      <Header
-        currentTab={currentTab}
-        onSelectTab={(tab) => {
-          setCurrentTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onOpenContact={() => setIsContactOpen(true)}
-        searchQuery={searchQuery}
-        onSearchChange={(q) => {
-          setSearchQuery(q);
-          if (currentTab !== 'cursos') setCurrentTab('cursos');
-        }}
-      />
+    <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-[#1E293B] print:min-h-0 print:bg-white">
+      <div className={`min-h-screen flex flex-col ${selectedCourse ? 'print:hidden' : ''}`}>
+        {/* Barra de navegación superior institucional */}
+        <Header
+          currentTab={currentTab}
+          onSelectTab={(tab) => {
+            setCurrentTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenContact={() => setIsContactOpen(true)}
+          searchQuery={searchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (currentTab !== 'cursos') setCurrentTab('cursos');
+          }}
+        />
 
-      {/* Vistas Principales */}
-      <main className="flex-1">
-        {currentTab === 'cursos' && (
-          <>
-            <HeroBanner
-              categories={categories}
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              selectedTurno={selectedTurno}
-              onSelectTurno={setSelectedTurno}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
+        {/* Vistas Principales */}
+        <main className="flex-1">
+          {currentTab === 'cursos' && (
+            <>
+              <HeroBanner
+                categories={categories}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                selectedTurno={selectedTurno}
+                onSelectTurno={setSelectedTurno}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+              />
+
+              <CourseCatalog
+                courses={courses}
+                onSelectCourse={(course) => setSelectedCourse(course)}
+                searchQuery={searchQuery}
+                selectedCategory={selectedCategory}
+                selectedTurno={selectedTurno}
+                onClearFilters={handleClearFilters}
+                isLoading={isLoading}
+                onGoToRequirements={() => {
+                  setCurrentTab('requisitos');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </>
+          )}
+
+          {currentTab === 'requisitos' && (
+            <RequirementsView
+              onOpenContact={() => setIsContactOpen(true)}
+              onGoToCourses={() => setCurrentTab('cursos')}
             />
+          )}
 
-            <CourseCatalog
-              courses={courses}
-              onSelectCourse={(course) => setSelectedCourse(course)}
-              searchQuery={searchQuery}
-              selectedCategory={selectedCategory}
-              selectedTurno={selectedTurno}
-              onClearFilters={handleClearFilters}
-              isLoading={isLoading}
-              onGoToRequirements={() => {
-                setCurrentTab('requisitos');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          </>
-        )}
+          {currentTab === 'faq' && <FaqView />}
 
-        {currentTab === 'requisitos' && (
-          <RequirementsView
-            onOpenContact={() => setIsContactOpen(true)}
-            onGoToCourses={() => setCurrentTab('cursos')}
-          />
-        )}
+          {currentTab === 'institucional' && <InstitutionalView />}
+        </main>
 
-        {currentTab === 'faq' && <FaqView />}
-
-        {currentTab === 'institucional' && <InstitutionalView />}
-      </main>
-
-      {/* Pie de página */}
-      <Footer
-        onSelectTab={(tab) => {
-          setCurrentTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onOpenContact={() => setIsContactOpen(true)}
-      />
+        {/* Pie de página */}
+        <Footer
+          onSelectTab={(tab) => {
+            setCurrentTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenContact={() => setIsContactOpen(true)}
+        />
+      </div>
 
       {/* Modal de Detalle de Curso */}
       <CourseModal
