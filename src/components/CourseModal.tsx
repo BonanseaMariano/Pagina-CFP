@@ -5,6 +5,7 @@ import { CfpLogo } from './CfpLogo';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
 import { getCategoryIcon, getCategoryTheme } from '../utils/categoryIcons';
 import { downloadCoursePdf, formatGenerationTimestamp } from '../utils/coursePrintHelper';
+import { formatDateRangeAr } from '../utils/courseDates';
 import {
   X,
   CheckCircle2,
@@ -233,6 +234,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
   };
 
   const categoryTheme = getCategoryTheme(course.categoria);
+  const inscriptionPeriod = formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
+  const cursadaPeriod = formatDateRangeAr(course.inicioCursada, course.finCursada);
 
   const handlePrint = () => {
     setPrintNotice(null);
@@ -416,6 +419,24 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
               <p className="mt-2.5 text-xs sm:text-sm text-[#334155] leading-relaxed max-w-4xl">
                 {course.descripcion}
               </p>
+            )}
+            {(inscriptionPeriod || cursadaPeriod) && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
+                {inscriptionPeriod && (
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs text-[#0F2D59] shadow-2xs">
+                    <Calendar className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
+                    <span className="font-semibold text-[#44474F]">Inscripción:</span>
+                    <span className="font-bold">{inscriptionPeriod}</span>
+                  </div>
+                )}
+                {cursadaPeriod && (
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs text-[#0F2D59] shadow-2xs">
+                    <Clock className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
+                    <span className="font-semibold text-[#44474F]">Cursada:</span>
+                    <span className="font-bold">{cursadaPeriod}</span>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -646,6 +667,28 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                   </p>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {inscriptionPeriod && (
+                      <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
+                        <span className="text-xs font-semibold text-[#008CA8] uppercase tracking-wider">
+                          Período de Inscripción
+                        </span>
+                        <p className="mt-1 text-sm font-bold text-[#0F2D59]">
+                          {inscriptionPeriod}
+                        </p>
+                      </div>
+                    )}
+
+                    {cursadaPeriod && (
+                      <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
+                        <span className="text-xs font-semibold text-[#008CA8] uppercase tracking-wider">
+                          Período de Cursada
+                        </span>
+                        <p className="mt-1 text-sm font-bold text-[#0F2D59]">
+                          {cursadaPeriod}
+                        </p>
+                      </div>
+                    )}
+
                     <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
                       <span className="text-xs font-semibold text-[#008CA8] uppercase tracking-wider">
                         Días y Franja Horaria
@@ -783,6 +826,22 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
 
         {/* Datos de Cursada */}
         <div className="grid grid-cols-2 gap-3 print-avoid-break">
+          {inscriptionPeriod && (
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+                Período de Inscripción
+              </span>
+              <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{inscriptionPeriod}</p>
+            </div>
+          )}
+          {cursadaPeriod && (
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
+                Período de Cursada
+              </span>
+              <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{cursadaPeriod}</p>
+            </div>
+          )}
           <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
               Días y Franja Horaria

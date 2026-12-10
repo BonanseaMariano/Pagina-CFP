@@ -73,6 +73,7 @@ export default function App() {
   });
 
   const [hasCompletedInitialSync, setHasCompletedInitialSync] = useState<boolean>(false);
+  const [skippedIncompleteDatesCount, setSkippedIncompleteDatesCount] = useState<number>(0);
   const [isSheetConfigOpen, setIsSheetConfigOpen] = useState<boolean>(false);
 
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -94,6 +95,7 @@ export default function App() {
     }
     try {
       const result = await sheetsService.fetchLiveCourses();
+      setSkippedIncompleteDatesCount(result.skippedIncompleteDatesCount || 0);
       if (result.courses && result.courses.length > 0) {
         setCourses((prevCourses) => {
           // Solo actualizar el estado de React si los datos realmente cambiaron
@@ -361,6 +363,7 @@ export default function App() {
         onClose={handleCloseAdmin}
         onSync={handleSyncData}
         coursesCount={courses.length}
+        skippedIncompleteDatesCount={skippedIncompleteDatesCount}
       />
     </div>
   );

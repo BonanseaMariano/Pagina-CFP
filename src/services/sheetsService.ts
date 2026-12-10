@@ -1,9 +1,13 @@
 import { Course } from '../types';
-import { DEFAULT_COURSES } from '../data/defaultCourses';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
+import {
+  calculateCourseStatusFromDates,
+  getArgentinaTodayIso,
+  normalizeAndValidateCourseDates,
+} from '../utils/courseDates';
 
 const STORAGE_KEY_CUSTOM_SHEET_URL = 'cfp651_custom_sheet_url';
-const STORAGE_KEY_LAST_COURSES = 'cfp651_live_courses_v4';
+const STORAGE_KEY_LAST_COURSES = 'cfp651_live_courses_v5';
 const STORAGE_KEY_LAST_SYNC_TIME = 'cfp651_last_sync_time';
 
 // Normaliza textos con tildes y caracteres especiales a un slug limpio para URL
@@ -69,6 +73,11 @@ export function formatSheetCsvUrl(rawUrl: string): string {
 
   const clean = rawUrl.trim();
 
+  // If it's already a gviz CSV URL without explicit headers=1, enforce single header row
+  if (clean.includes('/gviz/tq') && !clean.includes('headers=')) {
+    return `${clean}${clean.includes('?') ? '&' : '?'}headers=1`;
+  }
+
   // If it's already a direct CSV URL
   if (clean.includes('output=csv') || clean.endsWith('.csv')) {
     return clean;
@@ -86,12 +95,12 @@ export function formatSheetCsvUrl(rawUrl: string): string {
     // Check if there's a gid (sheet tab)
     const gidMatch = clean.match(/[#&?]gid=([0-9]+)/);
     const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
-    return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv${gidParam}`;
+    return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1${gidParam}`;
   }
 
   // If user only pasted sheet ID (alphanumeric with - and _)
   if (/^[a-zA-Z0-9-_]{20,}$/.test(clean)) {
-    return `https://docs.google.com/spreadsheets/d/${clean}/gviz/tq?tqx=out:csv`;
+    return `https://docs.google.com/spreadsheets/d/${clean}/gviz/tq?tqx=out:csv&headers=1`;
   }
 
   return clean;
@@ -143,9 +152,14 @@ export function parseCSV(text: string): string[][] {
   return rows;
 }
 
-// Convert CSV rows into Course objects
-export function convertRowsToCourses(rows: string[][]): Course[] {
-  if (rows.length < 2) return [];
+export interface ParsedSheetResult {
+  courses: Course[];
+  skippedIncompleteDatesCount: number;
+}
+
+// Convert CSV rows into Course objects with date validation and automatic status calculation
+export function convertRowsToCoursesWithStats(rows: string[][]): ParsedSheetResult {
+  if (rows.length < 2) return { courses: [], skippedIncompleteDatesCount: 0 };
 
   const headers = rows[0].map((h) =>
     h
@@ -166,27 +180,62 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
     return '';
   };
 
+  const todayIso = getArgentinaTodayIso();
   const courses: Course[] = [];
+  let skippedIncompleteDatesCount = 0;
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     const titulo = getCol(row, 'titulo', 'title', 'nombre', 'curso', 'nombrecurso');
     if (!titulo) continue; // Skip empty rows
 
-    const baseSlug = slugifyText(titulo) || `curso-${i}`;
+    const rawInicioInsc = getCol(
+      row,
+      'inicio_inscripcion',
+      'inicioinscripcion',
+      'inicio_inscripciones',
+      'inicioinscripciones',
+      'fecha_inicio_inscripcion'
+    );
+    const rawFinInsc = getCol(
+      row,
+      'fin_inscripcion',
+      'fininscripcion',
+      'fin_inscripciones',
+      'fininscripciones',
+      'cierre_inscripcion',
+      'fecha_fin_inscripcion'
+    );
+    const rawInicioCurs = getCol(
+      row,
+      'inicio_cursada',
+      'iniciocursada',
+      'inicio_curso',
+      'fecha_inicio_cursada'
+    );
+    const rawFinCurs = getCol(
+      row,
+      'fin_cursada',
+      'fincursada',
+      'fin_curso',
+      'cierre_cursada',
+      'fecha_fin_cursada'
+    );
 
-    const rawEstado = getCol(row, 'estado', 'status', 'inscripciones').trim();
-    const cleanEstado = rawEstado.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    let estado: Course['estado'] = 'Inscripciones Abiertas';
-    if (cleanEstado.includes('proxim') || cleanEstado.includes('pronto') || cleanEstado.includes('espera')) {
-      estado = 'Próximamente';
-    } else if (cleanEstado.includes('finaliz') || cleanEstado.includes('terminad') || cleanEstado.includes('concluid') || cleanEstado.includes('cerrad')) {
-      estado = 'Finalizado';
-    } else if (cleanEstado.includes('cursan') || cleanEstado.includes('cursad')) {
-      estado = 'Cursando';
-    } else {
-      estado = 'Inscripciones Abiertas';
+    // Si falta alguna de las 4 fechas o su formato es inválido, ocultar el curso del catálogo público
+    const normalizedDates = normalizeAndValidateCourseDates(
+      rawInicioInsc,
+      rawFinInsc,
+      rawInicioCurs,
+      rawFinCurs
+    );
+    if (!normalizedDates) {
+      skippedIncompleteDatesCount++;
+      continue;
     }
+
+    const baseSlug = slugifyText(titulo) || `curso-${i}`;
+    const estado = calculateCourseStatusFromDates(normalizedDates, todayIso);
 
     const rawTurno = getCol(row, 'turno', 'horario_turno').toLowerCase();
     let turno: Course['turno'] = 'Vespertino';
@@ -258,6 +307,10 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
       categoria: getCol(row, 'categoria', 'rubro', 'sector') || 'Formación Profesional',
       gratuito: getCol(row, 'gratuito', 'arancel') || 'Gratuito y Público',
       estado,
+      inicioInscripcion: normalizedDates.inicioInscripcion,
+      finInscripcion: normalizedDates.finInscripcion,
+      inicioCursada: normalizedDates.inicioCursada,
+      finCursada: normalizedDates.finCursada,
       ciclo: getCol(row, 'ciclo', 'periodo', 'año') || `Ciclo ${new Date().getFullYear()}`,
       certificacion,
       certificaciones: certificaciones.length > 0 ? certificaciones : undefined,
@@ -322,7 +375,11 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
     course.id = finalId;
   }
 
-  return courses;
+  return { courses, skippedIncompleteDatesCount };
+}
+
+export function convertRowsToCourses(rows: string[][]): Course[] {
+  return convertRowsToCoursesWithStats(rows).courses;
 }
 
 // Service to fetch and manage live courses
@@ -381,11 +438,28 @@ export const sheetsService = {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem('cfp651_cached_courses');
         localStorage.removeItem('cfp651_live_courses_v3');
+        localStorage.removeItem('cfp651_live_courses_v4');
         const cached = localStorage.getItem(STORAGE_KEY_LAST_COURSES);
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed;
+            const todayIso = getArgentinaTodayIso();
+            const refreshed: Course[] = [];
+            for (const item of parsed as Course[]) {
+              const normalized = normalizeAndValidateCourseDates(
+                item.inicioInscripcion,
+                item.finInscripcion,
+                item.inicioCursada,
+                item.finCursada
+              );
+              if (!normalized) continue;
+              refreshed.push({
+                ...item,
+                ...normalized,
+                estado: calculateCourseStatusFromDates(normalized, todayIso),
+              });
+            }
+            return refreshed.length > 0 ? refreshed : null;
           }
         }
       }
@@ -395,7 +469,14 @@ export const sheetsService = {
     return null;
   },
 
-  async fetchLiveCourses(customUrl?: string): Promise<{ courses: Course[]; error: string | null; isDefault: boolean }> {
+  async fetchLiveCourses(
+    customUrl?: string
+  ): Promise<{
+    courses: Course[];
+    error: string | null;
+    isDefault: boolean;
+    skippedIncompleteDatesCount: number;
+  }> {
     let targetUrl = customUrl !== undefined ? customUrl : this.getStoredSheetUrl();
 
     // Si no se pasó una URL personalizada explícita ni hay override manual en localStorage,
@@ -424,6 +505,7 @@ export const sheetsService = {
         courses: [],
         error: null,
         isDefault: true,
+        skippedIncompleteDatesCount: 0,
       };
     }
 
@@ -448,21 +530,26 @@ export const sheetsService = {
         throw new Error('La hoja de cálculo no contiene filas de datos válidas (solo encabezados o vacía).');
       }
 
-      const parsedCourses = convertRowsToCourses(rows);
+      const { courses: parsedCourses, skippedIncompleteDatesCount } = convertRowsToCoursesWithStats(rows);
 
-      if (parsedCourses.length === 0) {
+      if (parsedCourses.length === 0 && skippedIncompleteDatesCount === 0) {
         throw new Error('No se detectaron cursos válidos. Verifica que las columnas incluyan "titulo" o "curso".');
       }
 
       // Save to cache
       const now = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY_LAST_COURSES, JSON.stringify(parsedCourses));
+      if (parsedCourses.length > 0) {
+        localStorage.setItem(STORAGE_KEY_LAST_COURSES, JSON.stringify(parsedCourses));
+      } else {
+        localStorage.removeItem(STORAGE_KEY_LAST_COURSES);
+      }
       localStorage.setItem(STORAGE_KEY_LAST_SYNC_TIME, now);
 
       return {
         courses: parsedCourses,
         error: null,
         isDefault: false,
+        skippedIncompleteDatesCount,
       };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Error desconocido al sincronizar hoja de cálculo.';
@@ -471,6 +558,7 @@ export const sheetsService = {
         courses: fallback,
         error: message,
         isDefault: false,
+        skippedIncompleteDatesCount: 0,
       };
     }
   },

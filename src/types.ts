@@ -5,7 +5,12 @@ export interface CourseModule {
   horas: number;
 }
 
-export type CourseStatus = 'Próximamente' | 'Inscripciones Abiertas' | 'Cursando' | 'Finalizado';
+export type CourseStatus =
+  | 'Próximamente'
+  | 'Inscripciones Abiertas'
+  | 'Inscripción Cerrada'
+  | 'Cursando'
+  | 'Finalizado';
 
 export interface Course {
   id: string;
@@ -14,6 +19,10 @@ export interface Course {
   categoria: string;
   gratuito: string;
   estado: CourseStatus;
+  inicioInscripcion?: string;
+  finInscripcion?: string;
+  inicioCursada?: string;
+  finCursada?: string;
   ciclo: string;
   certificacion?: string;
   certificaciones?: string[];

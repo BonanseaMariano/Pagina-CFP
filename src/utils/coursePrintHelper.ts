@@ -1,8 +1,30 @@
 import { jsPDF } from 'jspdf';
-import { Course } from '../types';
+import { Course, CourseStatus } from '../types';
 import { getCategoryTheme } from './categoryIcons';
+import { formatDateRangeAr } from './courseDates';
 
 type RGB = [number, number, number];
+
+function getPdfStatusColors(status: CourseStatus | string): { bg: RGB; border: RGB; text: RGB } {
+  const s = (status || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (s.includes('proxim')) {
+    return { bg: [254, 243, 199], border: [252, 211, 77], text: [146, 64, 14] };
+  }
+  if (s.includes('cerrad')) {
+    return { bg: [254, 226, 226], border: [252, 165, 165], text: [153, 27, 27] };
+  }
+  if (s.includes('cursan')) {
+    return { bg: [224, 242, 254], border: [125, 211, 252], text: [3, 105, 161] };
+  }
+  if (s.includes('finaliz')) {
+    return { bg: [241, 245, 249], border: [203, 213, 225], text: [51, 65, 85] };
+  }
+  return { bg: [222, 247, 236], border: [110, 231, 183], text: [3, 84, 63] };
+}
 
 function hexToRgb(hex: string): RGB {
   const clean = hex.replace('#', '').trim();
@@ -207,8 +229,9 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
     pillX += w + 2.5;
   };
 
+  const statusColors = getPdfStatusColors(course.estado);
   drawPill(course.categoria, softTintRgb, lightRgb, darkRgb);
-  drawPill(course.estado, [238, 242, 247], borderRgb, navyRgb);
+  drawPill(course.estado, statusColors.bg, statusColors.border, statusColors.text);
   drawPill(course.gratuito, [255, 255, 255], borderRgb, slateTextRgb);
 
   // Course Title
@@ -230,11 +253,27 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
 
   y += headerHeight + 5;
 
-  // --- 2x2 SCHEDULE & LOCATION GRID ---
+  // --- SCHEDULE, DATES & LOCATION GRID (2 columns) ---
   const gridGap = 3.5;
   const boxW = (contentWidth - gridGap) / 2;
 
-  const metaItems = [
+  const inscriptionPeriod = formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
+  const cursadaPeriod = formatDateRangeAr(course.inicioCursada, course.finCursada);
+
+  const metaItems: Array<{ label: string; value: string }> = [];
+  if (inscriptionPeriod) {
+    metaItems.push({
+      label: 'PERÍODO DE INSCRIPCIÓN',
+      value: sanitizePdfText(inscriptionPeriod),
+    });
+  }
+  if (cursadaPeriod) {
+    metaItems.push({
+      label: 'PERÍODO DE CURSADA',
+      value: sanitizePdfText(cursadaPeriod),
+    });
+  }
+  metaItems.push(
     {
       label: 'DÍAS Y FRANJA HORARIA',
       value: sanitizePdfText(`${course.horariosTurno} (Turno ${course.turno})`),
@@ -250,22 +289,23 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
     {
       label: 'SEDE',
       value: sanitizePdfText(course.sede),
-    },
-  ];
+    }
+  );
 
-  for (let rowIdx = 0; rowIdx < 2; rowIdx++) {
-    const leftItem = metaItems[rowIdx * 2];
-    const rightItem = metaItems[rowIdx * 2 + 1];
+  for (let i = 0; i < metaItems.length; i += 2) {
+    const leftItem = metaItems[i];
+    const rightItem = metaItems[i + 1];
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     const leftLines = doc.splitTextToSize(leftItem.value, boxW - 7);
-    const rightLines = doc.splitTextToSize(rightItem.value, boxW - 7);
-    const rowH = Math.max(leftLines.length, rightLines.length) * 4.2 + 9.5;
+    const rightLines = rightItem ? doc.splitTextToSize(rightItem.value, boxW - 7) : [];
+    const rowH = Math.max(leftLines.length, rightLines.length || 1) * 4.2 + 9.5;
 
     ensureSpace(rowH + 3);
 
-    [leftItem, rightItem].forEach((item, colIdx) => {
+    const rowPair = rightItem ? [leftItem, rightItem] : [leftItem];
+    rowPair.forEach((item, colIdx) => {
       const x = margin + colIdx * (boxW + gridGap);
       const lines = colIdx === 0 ? leftLines : rightLines;
 

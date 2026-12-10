@@ -7,6 +7,7 @@ interface SheetConfigModalProps {
   onClose: () => void;
   onSync: () => Promise<void>;
   coursesCount: number;
+  skippedIncompleteDatesCount?: number;
 }
 
 export const SheetConfigModal: React.FC<SheetConfigModalProps> = ({
@@ -14,6 +15,7 @@ export const SheetConfigModal: React.FC<SheetConfigModalProps> = ({
   onClose,
   onSync,
   coursesCount,
+  skippedIncompleteDatesCount = 0,
 }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
@@ -87,9 +89,15 @@ export const SheetConfigModal: React.FC<SheetConfigModalProps> = ({
           message: result.error,
         });
       } else {
+        const skippedMsg =
+          result.skippedIncompleteDatesCount > 0
+            ? ` (${result.skippedIncompleteDatesCount} ${
+                result.skippedIncompleteDatesCount === 1 ? 'fila omitida' : 'filas omitidas'
+              } por fechas incompletas o inválidas)`
+            : '';
         setTestResult({
           success: true,
-          message: `¡Planilla sincronizada correctamente! Se detectaron ${result.courses.length} cursos.`,
+          message: `¡Planilla sincronizada correctamente! Se publicaron ${result.courses.length} cursos${skippedMsg}.`,
           count: result.courses.length,
         });
         await onSync();
@@ -217,9 +225,31 @@ export const SheetConfigModal: React.FC<SheetConfigModalProps> = ({
               <p className="text-xs text-slate-500 leading-relaxed">
                 Planilla vinculada con el catálogo. Al presionar "Sincronizar ahora" se forzará la lectura de las últimas filas y cambios guardados en Google Sheets.
               </p>
+              {skippedIncompleteDatesCount > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <span>
+                    <strong>
+                      {skippedIncompleteDatesCount}{' '}
+                      {skippedIncompleteDatesCount === 1 ? 'curso oculto' : 'cursos ocultos'}
+                    </strong>{' '}
+                    del catálogo público por tener alguna de las 4 fechas vacía o con formato inválido.
+                  </span>
+                </div>
+              )}
               <div className="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
-                <span className="font-semibold text-slate-700 block">Columnas identificadas:</span>
-                <p>• <span className="font-mono text-slate-700 font-semibold">estado</span>: <span className="text-emerald-700 font-medium">Inscripciones Abiertas</span>, <span className="text-amber-700 font-medium">Próximamente</span>, <span className="text-sky-700 font-medium">Cursando</span> o <span className="text-slate-600 font-medium">Finalizado</span>.</p>
+                <span className="font-semibold text-slate-700 block">Columnas clave de la planilla:</span>
+                <p>
+                  • <span className="font-mono text-slate-700 font-semibold">inicio_inscripcion</span>,{' '}
+                  <span className="font-mono text-slate-700 font-semibold">fin_inscripcion</span>,{' '}
+                  <span className="font-mono text-slate-700 font-semibold">inicio_cursada</span>,{' '}
+                  <span className="font-mono text-slate-700 font-semibold">fin_cursada</span>: calculan automáticamente{' '}
+                  <span className="text-amber-700 font-medium">Próximamente</span>,{' '}
+                  <span className="text-emerald-700 font-medium">Inscripciones Abiertas</span>,{' '}
+                  <span className="text-rose-700 font-medium">Inscripción Cerrada</span>,{' '}
+                  <span className="text-sky-700 font-medium">Cursando</span> y{' '}
+                  <span className="text-slate-600 font-medium">Finalizado</span>.
+                </p>
                 <p>• <span className="font-mono text-slate-700 font-semibold">requisitos</span>: condiciones previas, edad o escolaridad requerida.</p>
                 <p>• <span className="font-mono text-slate-700 font-semibold">documentacion</span>: constancias y papeles físicos a presentar en sede.</p>
               </div>

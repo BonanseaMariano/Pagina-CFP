@@ -33,6 +33,16 @@ export const getStatusConfig = (rawStatus: string): StatusStyleConfig => {
     };
   }
 
+  if (s.includes('cerrad')) {
+    return {
+      label: 'Inscripción Cerrada',
+      cardBadge: 'bg-[#FEE2E2] text-[#991B1B] border border-rose-300/80 shadow-xs',
+      modalBadge: 'bg-[#FEE2E2] text-[#991B1B] border border-rose-300/80',
+      dot: 'bg-rose-500',
+      dotPulse: false,
+    };
+  }
+
   if (s.includes('cursan') || s.includes('cursad')) {
     return {
       label: 'Cursando',
@@ -43,7 +53,7 @@ export const getStatusConfig = (rawStatus: string): StatusStyleConfig => {
     };
   }
 
-  if (s.includes('finaliz') || s.includes('terminad') || s.includes('concluid') || s.includes('cerrad')) {
+  if (s.includes('finaliz') || s.includes('terminad') || s.includes('concluid')) {
     return {
       label: 'Finalizado',
       cardBadge: 'bg-slate-100 text-slate-700 border border-slate-300/80 shadow-xs',
