@@ -142,7 +142,7 @@ export const TRAINING_AREAS: TrainingArea[] = [
     id: 'deportes-recreacion',
     number: '23',
     name: 'Deportes y Recreación',
-    image: '/assets/areas/deportes-recreacion-guardavidas.jpg',
+    image: '/assets/areas/deportes-recreacion.jpg',
   },
   {
     id: 'electromecanica',
