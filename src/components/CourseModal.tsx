@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Course } from '../types';
 import { CourseStatusBadge } from './CourseStatusBadge';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
@@ -21,6 +21,7 @@ import {
   FileText,
   Award,
   UserCheck,
+  GraduationCap,
 } from 'lucide-react';
 
 interface CourseModalProps {
@@ -29,32 +30,59 @@ interface CourseModalProps {
   onOpenContact: () => void;
 }
 
-const TABS: { id: 'plan' | 'requisitos' | 'documentacion' | 'horarios'; label: string; icon: React.ElementType }[] = [
-  { id: 'plan', label: 'Plan de Estudio', icon: BookOpen },
-  { id: 'requisitos', label: 'Requisitos', icon: CheckCircle2 },
-  { id: 'documentacion', label: 'Documentación', icon: FolderCheck },
-  { id: 'horarios', label: 'Días, Horarios y Sede', icon: Clock },
-];
+type ModalTabId = 'plan' | 'perfil' | 'requisitos' | 'documentacion' | 'horarios';
+
+interface ModalTabDef {
+  id: ModalTabId;
+  label: string;
+  icon: React.ElementType;
+  headerIcon?: React.ElementType;
+}
 
 export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpenContact }) => {
-  const [activeTab, setActiveTab] = useState<'plan' | 'requisitos' | 'documentacion' | 'horarios'>('plan');
+  const hasPlanEstudio = Boolean(
+    course?.planEstudio && course.planEstudio.some((m) => m.nombre && m.nombre.trim().length > 0)
+  );
+  const hasPerfilEgreso = Boolean(course?.perfilEgreso && course.perfilEgreso.trim().length > 0);
+
+  const visibleTabs = useMemo<ModalTabDef[]>(() => {
+    const tabs: ModalTabDef[] = [];
+    if (hasPlanEstudio) {
+      tabs.push({ id: 'plan', label: 'Plan de Estudio', icon: BookOpen });
+    }
+    if (hasPerfilEgreso) {
+      tabs.push({ id: 'perfil', label: 'Perfil de Egreso', icon: GraduationCap });
+    }
+    tabs.push(
+      { id: 'requisitos', label: 'Requisitos', icon: CheckCircle2 },
+      { id: 'documentacion', label: 'Documentación', icon: FolderCheck },
+      { id: 'horarios', label: 'Días, Horarios y Sede', icon: Clock, headerIcon: Calendar }
+    );
+    return tabs;
+  }, [hasPlanEstudio, hasPerfilEgreso]);
+
+  const [activeTab, setActiveTab] = useState<ModalTabId>('requisitos');
   const [copied, setCopied] = useState(false);
 
   // Touch swipe state for cycling between tabs
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [touchStartY, setTouchStartY] = useState<number | null>(null);
 
-  const currentTabIndex = Math.max(0, TABS.findIndex((t) => t.id === activeTab));
-  const CurrentIcon = TABS[currentTabIndex].icon;
+  const effectiveTab: ModalTabId = visibleTabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : visibleTabs[0].id;
+
+  const currentTabIndex = Math.max(0, visibleTabs.findIndex((t) => t.id === effectiveTab));
+  const CurrentIcon = visibleTabs[currentTabIndex].icon;
 
   const handlePrevTab = () => {
-    const prevIndex = (currentTabIndex - 1 + TABS.length) % TABS.length;
-    setActiveTab(TABS[prevIndex].id);
+    const prevIndex = (currentTabIndex - 1 + visibleTabs.length) % visibleTabs.length;
+    setActiveTab(visibleTabs[prevIndex].id);
   };
 
   const handleNextTab = () => {
-    const nextIndex = (currentTabIndex + 1) % TABS.length;
-    setActiveTab(TABS[nextIndex].id);
+    const nextIndex = (currentTabIndex + 1) % visibleTabs.length;
+    setActiveTab(visibleTabs[nextIndex].id);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -82,10 +110,13 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
   };
 
   useEffect(() => {
-    // Reset tab to plan de estudio when course changes
-    setActiveTab('plan');
-    // Lock background scroll when modal is open
+    // Reset tab to the first available section when course changes
     if (course) {
+      const firstHasPlan = Boolean(
+        course.planEstudio && course.planEstudio.some((m) => m.nombre && m.nombre.trim().length > 0)
+      );
+      const firstHasPerfil = Boolean(course.perfilEgreso && course.perfilEgreso.trim().length > 0);
+      setActiveTab(firstHasPlan ? 'plan' : firstHasPerfil ? 'perfil' : 'requisitos');
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
@@ -103,6 +134,43 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
       : course.certificacion
       ? course.certificacion.split(/[;|•\n]/).map((s) => s.trim()).filter(Boolean)
       : [];
+
+  const certificationsSection =
+    certs.length > 0 ? (
+      <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="flex items-start gap-2.5 text-[#0F2D59]">
+          <ShieldCheck className="h-4.5 w-4.5 text-[#008CA8] shrink-0 mt-0.5" />
+          <div>
+            <h3 className="font-heading text-sm sm:text-base font-bold">
+              {certs.length > 1 ? 'Certificaciones Otorgadas al Finalizar' : 'Certificación Otorgada al Finalizar'}
+            </h3>
+            <p className="text-[11px] text-[#44474F] mt-0.5 leading-relaxed">
+              Los títulos son emitidos por el Ministerio de Educación y avalados por el Instituto Nacional de Educación Técnica (INET) y el Consejo Federal de Educación.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5">
+          {certs.map((cert, idx) => (
+            <div
+              key={idx}
+              className="flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-white p-3.5 shadow-2xs"
+            >
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#E6F4F7] text-[#008CA8]">
+                <Award className="h-4 w-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="text-xs sm:text-sm font-bold text-[#0F2D59] block">
+                  {cert}
+                </span>
+                <span className="text-[11px] text-[#44474F] block mt-0.5">
+                  Título oficial emitido por el Ministerio de Educación y avalado por el INET y el Consejo Federal de Educación.
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null;
 
   const handleShare = () => {
     if (navigator.share) {
@@ -220,53 +288,24 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
           {/* Tabs Bar & Consultar Vacante */}
           <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-between gap-3 border-t border-[#E2E8F0] pt-3">
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5">
-              <button
-                onClick={() => setActiveTab('plan')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'plan'
-                    ? 'bg-[#0F2D59] text-white shadow-xs'
-                    : 'text-[#44474F] hover:bg-white hover:text-[#0F2D59]'
-                }`}
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>Plan de Estudio</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('requisitos')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'requisitos'
-                    ? 'bg-[#0F2D59] text-white shadow-xs'
-                    : 'text-[#44474F] hover:bg-white hover:text-[#0F2D59]'
-                }`}
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Requisitos</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('documentacion')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'documentacion'
-                    ? 'bg-[#0F2D59] text-white shadow-xs'
-                    : 'text-[#44474F] hover:bg-white hover:text-[#0F2D59]'
-                }`}
-              >
-                <FolderCheck className="h-4 w-4" />
-                <span>Documentación</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('horarios')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'horarios'
-                    ? 'bg-[#0F2D59] text-white shadow-xs'
-                    : 'text-[#44474F] hover:bg-white hover:text-[#0F2D59]'
-                }`}
-              >
-                <Calendar className="h-4 w-4" />
-                <span>Días, Horarios y Sede</span>
-              </button>
+              {visibleTabs.map((tab) => {
+                const TabIcon = tab.headerIcon || tab.icon;
+                const isActive = effectiveTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all ${
+                      isActive
+                        ? 'bg-[#0F2D59] text-white shadow-xs'
+                        : 'text-[#44474F] hover:bg-white hover:text-[#0F2D59]'
+                    }`}
+                  >
+                    <TabIcon className="h-4 w-4" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -294,8 +333,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                   <button
                     type="button"
                     onClick={handlePrevTab}
-                    aria-label={`Ver anterior: ${TABS[(currentTabIndex - 1 + TABS.length) % TABS.length].label}`}
-                    title={`Anterior: ${TABS[(currentTabIndex - 1 + TABS.length) % TABS.length].label}`}
+                    aria-label={`Ver anterior: ${visibleTabs[(currentTabIndex - 1 + visibleTabs.length) % visibleTabs.length].label}`}
+                    title={`Anterior: ${visibleTabs[(currentTabIndex - 1 + visibleTabs.length) % visibleTabs.length].label}`}
                     className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F2D59] hover:bg-[#008CA8] hover:text-white hover:border-[#008CA8] active:scale-95 transition-all shadow-xs cursor-pointer"
                   >
                     <ChevronLeft className="h-5 w-5" />
@@ -305,20 +344,20 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                     <div className="flex items-center justify-center gap-2 text-[#0F2D59]">
                       <CurrentIcon className="h-5 w-5 text-[#008CA8] shrink-0" />
                       <h2 className="font-heading text-sm sm:text-base lg:text-lg font-bold truncate">
-                        {TABS[currentTabIndex].label}
+                        {visibleTabs[currentTabIndex].label}
                       </h2>
                     </div>
 
                     {/* Interactive dots for direct selection & swipe visual cues */}
                     <div className="flex items-center gap-2 mt-1.5">
-                      {TABS.map((tab) => (
+                      {visibleTabs.map((tab) => (
                         <button
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
                           aria-label={`Ir a ${tab.label}`}
                           className={`h-1.5 sm:h-2 rounded-full transition-all cursor-pointer ${
-                            activeTab === tab.id
+                            effectiveTab === tab.id
                               ? 'w-6 bg-[#008CA8]'
                               : 'w-2 bg-[#CBD5E1] hover:bg-slate-400'
                           }`}
@@ -333,8 +372,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                   <button
                     type="button"
                     onClick={handleNextTab}
-                    aria-label={`Ver siguiente: ${TABS[(currentTabIndex + 1) % TABS.length].label}`}
-                    title={`Siguiente: ${TABS[(currentTabIndex + 1) % TABS.length].label}`}
+                    aria-label={`Ver siguiente: ${visibleTabs[(currentTabIndex + 1) % visibleTabs.length].label}`}
+                    title={`Siguiente: ${visibleTabs[(currentTabIndex + 1) % visibleTabs.length].label}`}
                     className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F2D59] hover:bg-[#008CA8] hover:text-white hover:border-[#008CA8] active:scale-95 transition-all shadow-xs cursor-pointer"
                   >
                     <ChevronRight className="h-5 w-5" />
@@ -342,69 +381,47 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                 </div>
               </div>
 
-              {activeTab === 'plan' && (
+              {effectiveTab === 'plan' && hasPlanEstudio && (
                 <div className="flex flex-col gap-5 animate-in fade-in duration-200">
                   <div className="flex flex-col gap-3">
-                    {course.planEstudio && course.planEstudio.length > 0 ? (
-                      course.planEstudio.map((mod) => (
-                        <div
-                          key={mod.numero}
-                          className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4 transition-all hover:border-[#008CA8]/50"
-                        >
-                          <h4 className="font-heading text-sm sm:text-base font-bold text-[#0F2D59]">
-                            {mod.nombre}
-                          </h4>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] p-6 text-center text-[#44474F]">
-                        <p className="text-sm">
-                          El programa detallado y contenidos curriculares están disponibles para consulta directa en Sede Rosales 695.
-                        </p>
+                    {course.planEstudio.map((mod) => (
+                      <div
+                        key={mod.numero}
+                        className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4 transition-all hover:border-[#008CA8]/50"
+                      >
+                        <h4 className="font-heading text-sm sm:text-base font-bold text-[#0F2D59]">
+                          {mod.nombre}
+                        </h4>
                       </div>
-                    )}
+                    ))}
                   </div>
-
-                  {/* Certificaciones al finalizar (culminación del curso) */}
-                  {certs.length > 0 && (
-                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4 sm:p-5 shadow-2xs space-y-3">
-                      <div className="flex items-center gap-2 text-[#0F2D59]">
-                        <ShieldCheck className="h-4.5 w-4.5 text-[#008CA8] shrink-0" />
-                        <div>
-                          <h3 className="font-heading text-sm sm:text-base font-bold">
-                            {certs.length > 1 ? 'Certificaciones Otorgadas al Finalizar' : 'Certificación Otorgada al Finalizar'}
-                          </h3>
-                          <p className="text-[11px] text-[#44474F] mt-0.5">
-                            Los títulos son emitidos por el Ministerio de Educación y avalados por el Instituto Nacional de Educación Técnica (INET) y el Consejo Federal de Educación.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2.5">
-                        {certs.map((cert, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-white p-3.5 shadow-2xs"
-                          >
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#E6F4F7] text-[#008CA8]">
-                              <Award className="h-4 w-4" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <span className="text-xs sm:text-sm font-bold text-[#0F2D59] block">
-                                {cert}
-                              </span>
-                              <span className="text-[11px] text-[#44474F] block mt-0.5">
-                                Título oficial emitido por el Ministerio de Educación y avalado por el INET y el Consejo Federal de Educación.
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
-              {activeTab === 'requisitos' && (
+              {effectiveTab === 'perfil' && hasPerfilEgreso && course.perfilEgreso && (
+                <div className="flex flex-col gap-4 animate-in fade-in duration-200">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center gap-2.5 text-[#0F2D59]">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E6F4F7] text-[#008CA8]">
+                        <GraduationCap className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <h3 className="font-heading text-sm sm:text-base font-bold">
+                          Alcance y Capacidades del Egresado
+                        </h3>
+                        <p className="text-[11px] text-[#747780]">
+                          Competencias técnicas y laborales adquiridas al finalizar la formación
+                        </p>
+                      </div>
+                    </div>
+                    <div className="border-t border-[#F1F5F9] pt-3 text-xs sm:text-sm text-[#334155] leading-relaxed whitespace-pre-line">
+                      {course.perfilEgreso}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {effectiveTab === 'requisitos' && (
                 <div className="flex flex-col gap-4 animate-in fade-in duration-200">
                   {/* Banner de Edad de Ingreso */}
                   <div className="rounded-xl border border-[#CBD5E1] bg-[#F7F9FC] p-3.5 flex items-start gap-3">
@@ -439,7 +456,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                 </div>
               )}
 
-              {activeTab === 'documentacion' && (
+              {effectiveTab === 'documentacion' && (
                 <div className="flex flex-col gap-5 animate-in fade-in duration-200">
                   <div className="flex flex-col gap-2.5">
                     {course.documentacion && course.documentacion.length > 0 ? (
@@ -487,7 +504,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                 </div>
               )}
 
-              {activeTab === 'horarios' && (
+              {effectiveTab === 'horarios' && (
                 <div className="flex flex-col gap-5 animate-in fade-in duration-200">
                   <p className="text-xs sm:text-sm text-[#44474F]">
                     Información de cursada presencial conforme al régimen académico del Ministerio
@@ -542,10 +559,12 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                   </div>
                 </div>
               )}
+              {/* Certificaciones al finalizar (visible en móvil debajo de las pestañas) */}
+              {certificationsSection && <div className="lg:hidden">{certificationsSection}</div>}
             </div>
 
-            {/* Right Column on Desktop: Photo & Workshop Representation */}
-            <div className="lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-6">
+            {/* Right Column on Desktop: Photo & Workshop Representation + Certifications */}
+            <div className="lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-6 space-y-4">
               <div className="group relative overflow-hidden rounded-xl bg-slate-900 shadow-sm border border-[#E2E8F0]">
                 <img
                   src={course.fotoLaboratorio || CFP_FACADE_IMAGE}
@@ -569,6 +588,9 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                   </div>
                 </div>
               </div>
+
+              {/* Certificaciones al finalizar (visible en escritorio debajo de la foto) */}
+              {certificationsSection && <div className="hidden lg:block">{certificationsSection}</div>}
             </div>
           </div>
         </div>

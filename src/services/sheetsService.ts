@@ -203,12 +203,16 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
 
     const rawPlan = getCol(row, 'planestudio', 'plan_estudio', 'modulos', 'programa');
     const planEstudio = rawPlan
-      ? rawPlan.split(/[;|•\n]/).map((item, idx) => ({
-          numero: idx + 1,
-          nombre: item.trim(),
-          descripcion: 'Contenidos teóricos y prácticas formativas en sede.',
-          horas: 60,
-        }))
+      ? rawPlan
+          .split(/[;|•\n]/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .map((item, idx) => ({
+            numero: idx + 1,
+            nombre: item,
+            descripcion: 'Contenidos teóricos y prácticas formativas en sede.',
+            horas: 60,
+          }))
       : [];
 
     const rawFoto =
@@ -232,6 +236,8 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
       : [];
     const certificacion = certificaciones.length > 0 ? certificaciones.join(' • ') : undefined;
 
+    const rawPerfilEgreso = getCol(row, 'perfilegreso', 'perfil_egreso', 'salidalaboral', 'perfil').trim();
+
     courses.push({
       id,
       titulo,
@@ -248,8 +254,7 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
       descripcion:
         getCol(row, 'descripcion', 'detalle', 'resumen', 'perfilegreso', 'perfil_egreso', 'salidalaboral', 'perfil') ||
         'Formación orientada al desarrollo de capacidades técnicas y operativas para el desempeño laboral en la región.',
-      perfilEgreso:
-        getCol(row, 'perfilegreso', 'perfil_egreso', 'salidalaboral', 'descripcion', 'perfil'),
+      perfilEgreso: rawPerfilEgreso || undefined,
       horariosTurno:
         getCol(row, 'horariosturno', 'horarios_turno', 'horario', 'dias_horarios') ||
         `Lunes a Jueves • Turno ${turno}. Rosales 695.`,
