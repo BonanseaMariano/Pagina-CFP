@@ -26,6 +26,10 @@ export const FaqView: React.FC = () => {
       a: 'Los lugares se asignan por orden de llegada con la documentación completa en la sede donde se dicta el curso durante los días que abrimos las inscripciones. Como los talleres tienen cupos limitados para que todos puedan practicar cómodos y seguros con las herramientas, te recomendamos acercarte en los primeros días habilitados.',
     },
     {
+      q: '¿Puedo anotarme a más de un curso de forma simultánea?',
+      a: '¡Sí! Es posible anotarse a mas de un curso mientras no se solapen los horarios, es decir mientras ambos no sean del mismo turno durante el mismo periodo de cursada.',
+    },
+    {
       q: '¿Qué necesito para aprobar el curso?',
       a: 'Nuestros cursos son principalmente prácticos en taller, por lo que se requiere un mínimo del 85% de asistencia a las clases y aprobar los trabajos prácticos y evaluaciones con una nota de 7 o más.',
     },
