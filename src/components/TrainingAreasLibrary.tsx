@@ -308,7 +308,7 @@ export const TrainingAreasLibrary: React.FC<TrainingAreasLibraryProps> = ({
           className="grid grid-cols-1 md:grid-cols-12 overflow-hidden rounded-b-2xl touch-pan-y select-none md:select-auto"
         >
           {/* Featured Photograph Stage */}
-          <div className="relative md:col-span-7 h-56 sm:h-68 md:h-80 w-full overflow-hidden bg-[#0B1626]">
+          <div className="relative md:col-span-7 h-56 sm:h-64 md:h-72 w-full overflow-hidden bg-[#0B1626]">
             <div
               key={current.area.id}
               style={{
@@ -401,10 +401,6 @@ export const TrainingAreasLibrary: React.FC<TrainingAreasLibraryProps> = ({
               <h3 className="font-heading text-xl sm:text-2xl font-extrabold leading-snug text-[#0F2D59] dark:text-[#F7F9FC] text-balance">
                 {current.area.name}
               </h3>
-
-              <p className="text-xs sm:text-sm leading-relaxed text-[#44474F] dark:text-slate-300">
-                {current.area.description}
-              </p>
 
               {/* Active courses list preview */}
               {currentHasCourses && current.matchedCourseTitles.length > 0 && (
