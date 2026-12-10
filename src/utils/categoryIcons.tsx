@@ -221,9 +221,9 @@ const CATEGORY_RULES: CategoryRule[] = [
       filterActiveClass: 'bg-[#0F2D59] text-white border-[#008CA8] ring-2 ring-[#008CA8]/40 shadow-xs',
     },
   },
-  // 9. Industria textil
+  // 9. Industria de la Indumentaria
   {
-    match: (c) => c.includes('textil'),
+    match: (c) => c.includes('indumentaria') || c.includes('textil'),
     theme: {
       id: 'industria-textil',
       isMatched: true,

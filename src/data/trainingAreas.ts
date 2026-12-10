@@ -57,7 +57,7 @@ export const TRAINING_AREAS: TrainingArea[] = [
   {
     id: 'industria-textil',
     number: '09',
-    name: 'Industria Textil',
+    name: 'Industria de la Indumentaria',
     image: '/assets/areas/industria-textil.jpg',
   },
   {
