@@ -18,6 +18,7 @@ import { InstitutionalView } from './components/InstitutionalView';
 import { ContactModal } from './components/ContactModal';
 import { SheetConfigModal } from './components/SheetConfigModal';
 import { Footer } from './components/Footer';
+import { useTheme } from './hooks/useTheme';
 
 const DEFAULT_DOCUMENT_TITLE = 'CFP Nº 651 - Centro de Formación Profesional | Puerto Madryn';
 
@@ -83,6 +84,7 @@ export default function App() {
   const [selectedTurno, setSelectedTurno] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
+  const { isDark, toggleTheme } = useTheme();
 
   const defaultTitleRef = useRef<string>(
     typeof document !== 'undefined' && document.title ? document.title : DEFAULT_DOCUMENT_TITLE
@@ -253,7 +255,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-[#1E293B] print:min-h-0 print:bg-white">
+    <div className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#191C1E] dark:bg-[#111417] dark:text-[#F7F9FC] transition-colors duration-200 print:min-h-0 print:bg-white print:text-[#1E293B]">
       <div className={`min-h-screen flex flex-col ${selectedCourse ? 'print:hidden' : ''}`}>
         {/* Barra de navegación superior institucional */}
         <Header
@@ -268,14 +270,16 @@ export default function App() {
             setSearchQuery(q);
             if (currentTab !== 'cursos') setCurrentTab('cursos');
           }}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
         />
 
         {/* Aviso si se accedió a un enlace de un curso que ya no está disponible */}
         {unavailableCourseNotice && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 animate-in fade-in duration-200">
+          <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/60 px-4 py-3 animate-in fade-in duration-200">
             <div className="mx-auto flex max-w-7xl items-start sm:items-center justify-between gap-3">
-              <div className="flex items-start sm:items-center gap-2.5 text-amber-950">
-                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+              <div className="flex items-start sm:items-center gap-2.5 text-amber-950 dark:text-amber-100">
+                <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
                 <p className="text-xs sm:text-sm font-medium leading-snug">
                   <span className="font-bold">Curso no disponible:</span> El curso al que intentaste acceder ya no se encuentra en la oferta vigente. Podés explorar todos los cursos activos a continuación.
                 </p>
@@ -283,7 +287,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setUnavailableCourseNotice(false)}
-                className="rounded-lg p-1.5 text-amber-800 hover:bg-amber-100 transition-colors shrink-0 cursor-pointer"
+                className="rounded-lg p-1.5 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors shrink-0 cursor-pointer"
                 aria-label="Cerrar aviso"
               >
                 <X className="h-4 w-4" />
@@ -341,6 +345,8 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onOpenContact={() => setIsContactOpen(true)}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
         />
       </div>
 

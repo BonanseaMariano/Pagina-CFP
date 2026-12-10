@@ -13,15 +13,15 @@ export const CfpLogo: React.FC<CfpLogoProps> = ({ className = '', size = 44 }) =
       viewBox="0 0 200 200"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 select-none ${className}`}
+      className={`shrink-0 select-none rounded-full dark:ring-1 dark:ring-white/25 ${className}`}
       aria-label="Logo CFP 651 Puerto Madryn"
     >
-      {/* Outer dark ring */}
-      <circle cx="100" cy="100" r="95" stroke="#1E293B" strokeWidth="9" fill="#FFFFFF" />
+      {/* Outer Azul Marino ring */}
+      <circle cx="100" cy="100" r="95" stroke="#0F2D59" strokeWidth="9" fill="#FFFFFF" />
       
       {/* Middle white spacer gap is natural */}
-      {/* Inner red ring */}
-      <circle cx="100" cy="100" r="82" stroke="#B71322" strokeWidth="9" fill="none" />
+      {/* Inner Rojo Carmesí ring */}
+      <circle cx="100" cy="100" r="82" stroke="#C8232C" strokeWidth="9" fill="none" />
       
       {/* Inner white background */}
       <circle cx="100" cy="100" r="74" fill="#FFFFFF" />

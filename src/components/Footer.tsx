@@ -1,17 +1,19 @@
 import React from 'react';
 import { CfpLogo } from './CfpLogo';
 import { NavigationTab } from '../types';
-import { MapPin, Phone, Mail, ShieldCheck } from 'lucide-react';
+import { MapPin, Phone, Mail, ShieldCheck, Sun, Moon } from 'lucide-react';
 import { CFP_SOCIAL_LINKS, FacebookIcon, InstagramIcon } from './SocialLinks';
 
 interface FooterProps {
   onSelectTab: (tab: NavigationTab) => void;
   onOpenContact: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectTab, onOpenContact }) => {
+export const Footer: React.FC<FooterProps> = ({ onSelectTab, onOpenContact, isDark, onToggleTheme }) => {
   return (
-    <footer className="border-t border-[#E2E8F0] bg-[#00183b] text-white">
+    <footer className="border-t border-[#E2E8F0] dark:border-[#242B35] bg-[#00183b] dark:bg-[#0A1320] text-white transition-colors duration-200">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           {/* Brand Col */}
@@ -145,6 +147,16 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab, onOpenContact }) =>
           <p>© {new Date().getFullYear()} Centro de Formación Profesional Nº 651. Todos los derechos reservados.</p>
           <div className="flex items-center gap-4">
             <span>Puerto Madryn, Chubut</span>
+            <span className="text-white/20" aria-hidden="true">•</span>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-1.5 text-[#ADC7FC]/65 hover:text-white transition-colors cursor-pointer"
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+            </button>
           </div>
         </div>
       </div>

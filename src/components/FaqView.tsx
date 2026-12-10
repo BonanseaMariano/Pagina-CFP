@@ -37,11 +37,11 @@ export const FaqView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8 animate-in fade-in duration-200">
-      <div className="border-b border-[#E2E8F0] pb-6">
-        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0F2D59]">
+      <div className="border-b border-[#E2E8F0] dark:border-[#2A3038] pb-6">
+        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0F2D59] dark:text-[#F7F9FC]">
           Preguntas Frecuentes
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-[#44474F]">
+        <p className="mt-2 text-sm sm:text-base text-[#44474F] dark:text-slate-300">
           Encontrá respuestas a las consultas más habituales sobre los cursos y talleres, certificaciones y
           modalidad de cursada en el CFP N° 651 de Puerto Madryn.
         </p>
@@ -53,18 +53,20 @@ export const FaqView: React.FC = () => {
           return (
             <div
               key={index}
-              className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white transition-all shadow-2xs"
+              className="overflow-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#2A3038] bg-white dark:bg-[#191C1E] transition-all shadow-2xs"
             >
               <button
                 onClick={() => setOpenIndex(isOpen ? null : index)}
-                className="flex w-full items-center justify-between p-5 sm:p-6 text-left"
+                className="flex w-full items-center justify-between p-5 sm:p-6 text-left cursor-pointer"
               >
-                <span className="font-heading text-sm sm:text-base font-bold text-[#0F2D59] pr-4">
+                <span className="font-heading text-sm sm:text-base font-bold text-[#0F2D59] dark:text-[#F7F9FC] pr-4">
                   {faq.q}
                 </span>
                 <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7F9FC] text-[#0F2D59] transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 bg-[#0F2D59] text-white' : ''
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform duration-200 ${
+                    isOpen
+                      ? 'rotate-180 bg-[#0F2D59] dark:bg-[#008CA8] text-white'
+                      : 'bg-[#F7F9FC] dark:bg-[#242A30] text-[#0F2D59] dark:text-[#E2E8F0]'
                   }`}
                 >
                   <ChevronDown className="h-4 w-4" />
@@ -72,7 +74,7 @@ export const FaqView: React.FC = () => {
               </button>
 
               {isOpen && (
-                <div className="border-t border-[#F1F5F9] bg-[#F7F9FC] p-5 sm:p-6 text-xs sm:text-sm text-[#44474F] leading-relaxed animate-in fade-in">
+                <div className="border-t border-[#F1F5F9] dark:border-[#2A3038] bg-[#F7F9FC] dark:bg-[#14171A] p-5 sm:p-6 text-xs sm:text-sm text-[#44474F] dark:text-slate-300 leading-relaxed animate-in fade-in">
                   {faq.a}
                 </div>
               )}

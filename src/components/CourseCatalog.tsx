@@ -57,12 +57,12 @@ export const CourseCatalog: React.FC<CourseCatalogProps> = ({
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Header with results count and filter indicators */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#2A3038] pb-4">
         <div>
-          <h2 className="font-heading text-xl sm:text-2xl font-bold text-[#0F2D59]">
+          <h2 className="font-heading text-xl sm:text-2xl font-bold text-[#0F2D59] dark:text-[#F7F9FC]">
             Catálogo de Cursos
           </h2>
-          <p className="text-xs sm:text-sm text-[#44474F]">
+          <p className="text-xs sm:text-sm text-[#44474F] dark:text-slate-400">
             {isLoading
               ? 'Cargando oferta académica oficial...'
               : courses.length > 0
@@ -74,7 +74,7 @@ export const CourseCatalog: React.FC<CourseCatalogProps> = ({
         {(searchQuery || selectedCategory !== 'Todos' || selectedTurno !== 'Todos') && (
           <button
             onClick={onClearFilters}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2D59] hover:bg-[#F2F4F7] transition-colors"
+            className="rounded-lg border border-[#CBD5E1] dark:border-[#323A44] bg-white dark:bg-[#191C1E] px-3.5 py-1.5 text-xs font-semibold text-[#0F2D59] dark:text-[#E2E8F0] hover:bg-[#F2F4F7] dark:hover:bg-[#242A30] transition-colors cursor-pointer"
           >
             Restablecer filtros
           </button>
@@ -83,39 +83,39 @@ export const CourseCatalog: React.FC<CourseCatalogProps> = ({
 
       {/* Loading state */}
       {isLoading && courses.length === 0 ? (
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-12 text-center space-y-4 shadow-2xs">
-          <Loader2 className="mx-auto h-8 w-8 text-[#008CA8] animate-spin" />
-          <p className="text-sm font-semibold text-[#0F2D59]">Cargando cursos desde la planilla oficial...</p>
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2A3038] bg-white dark:bg-[#191C1E] p-12 text-center space-y-4 shadow-2xs">
+          <Loader2 className="mx-auto h-8 w-8 text-[#008CA8] dark:text-[#38C6E3] animate-spin" />
+          <p className="text-sm font-semibold text-[#0F2D59] dark:text-[#F7F9FC]">Cargando cursos desde la planilla oficial...</p>
         </div>
       ) : courses.length === 0 ? (
         /* Empty Catalog State (No courses loaded from the sheet) */
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-10 sm:p-14 text-center space-y-4 shadow-2xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F9FC] text-[#0F2D59]">
-            <BookOpen className="h-7 w-7 text-[#008CA8]" />
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2A3038] bg-white dark:bg-[#191C1E] p-10 sm:p-14 text-center space-y-4 shadow-2xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F9FC] dark:bg-[#22272D] text-[#0F2D59] dark:text-[#52CCE5]">
+            <BookOpen className="h-7 w-7 text-[#008CA8] dark:text-[#38C6E3]" />
           </div>
-          <h3 className="font-heading text-lg sm:text-xl font-bold text-[#0F2D59]">
+          <h3 className="font-heading text-lg sm:text-xl font-bold text-[#0F2D59] dark:text-[#F7F9FC]">
             No hay cursos publicados en este momento
           </h3>
-          <p className="text-xs sm:text-sm text-[#44474F] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#44474F] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
             La oferta formativa se actualiza en tiempo real según las convocatorias y aperturas oficiales del CFP N° 651 en Puerto Madryn.
           </p>
         </div>
       ) : filteredCourses.length === 0 ? (
         /* Filtered Empty State */
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-10 sm:p-14 text-center space-y-4 shadow-2xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F9FC] text-[#747780]">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2A3038] bg-white dark:bg-[#191C1E] p-10 sm:p-14 text-center space-y-4 shadow-2xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F9FC] dark:bg-[#22272D] text-[#747780] dark:text-slate-400">
             <Search className="h-7 w-7" />
           </div>
-          <h3 className="font-heading text-lg font-bold text-[#0F2D59]">
+          <h3 className="font-heading text-lg font-bold text-[#0F2D59] dark:text-[#F7F9FC]">
             No se encontraron cursos con los filtros seleccionados
           </h3>
-          <p className="text-xs sm:text-sm text-[#44474F] max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-[#44474F] dark:text-slate-400 max-w-md mx-auto">
             Probá buscando con otro término, seleccionando "Todos" en las áreas temáticas o
             consultando por Secretaría Académica.
           </p>
           <button
             onClick={onClearFilters}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0F2D59] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#00183b] transition-colors shadow-xs"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0F2D59] dark:bg-[#008CA8] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#00183b] dark:hover:bg-[#00738A] transition-colors shadow-xs cursor-pointer"
           >
             <span>Ver toda la oferta formativa</span>
           </button>
@@ -134,7 +134,7 @@ export const CourseCatalog: React.FC<CourseCatalogProps> = ({
       )}
 
       {/* Information Banner below grid */}
-      <div className="rounded-2xl border border-[#CBD5E1] bg-gradient-to-r from-[#00183b] to-[#0F2D59] p-6 text-white shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#243B5E] bg-gradient-to-r from-[#00183b] to-[#0F2D59] dark:from-[#0B1C36] dark:to-[#102E5C] p-6 text-white shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-1 text-center md:text-left">
           <span className="inline-block text-xs font-bold tracking-wider uppercase text-[#6ED4F2]">
             Información Institucional
@@ -155,7 +155,7 @@ export const CourseCatalog: React.FC<CourseCatalogProps> = ({
               if (first) onSelectCourse(first);
             }
           }}
-          className="shrink-0 rounded-xl bg-[#C8232C] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#A61A22] transition-colors"
+          className="shrink-0 rounded-xl bg-[#C8232C] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#A61A22] transition-colors cursor-pointer"
         >
           Ver Guía de Inscripción
         </button>

@@ -24,7 +24,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
   return (
     <div
       onClick={() => onSelect(course)}
-      className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#008CA8] hover:shadow-lg cursor-pointer"
+      className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#2A3038] bg-white dark:bg-[#191C1E] transition-all duration-200 hover:-translate-y-1 hover:border-[#008CA8] dark:hover:border-[#38C6E3] hover:shadow-lg dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)] cursor-pointer"
     >
       {/* Category Brand Gradient Bar */}
       <div className={`h-1 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
@@ -47,7 +47,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
 
         {/* Category Pill Tag */}
         <div className="absolute top-3 left-3 z-10 max-w-[calc(100%-1.5rem)] xl:max-w-[calc(100%-11.5rem)]">
-          <div className="inline-flex max-w-full rounded-full bg-white shadow-xs">
+          <div className="inline-flex max-w-full rounded-full bg-white dark:bg-[#191C1E]/92 backdrop-blur-xs shadow-xs">
             <div
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold max-w-full ${categoryTheme.pillClass}`}
             >
@@ -72,35 +72,35 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1.5">
           <span className={`font-bold truncate ${categoryTheme.textClass}`}>{course.categoria}</span>
-          <span className="font-medium text-slate-400 shrink-0">{course.duracion}</span>
+          <span className="font-medium text-slate-400 dark:text-slate-500 shrink-0">{course.duracion}</span>
         </div>
 
-        <h3 className="font-heading text-lg font-bold leading-snug text-[#0F2D59] group-hover:text-[#008CA8] transition-colors">
+        <h3 className="font-heading text-lg font-bold leading-snug text-[#0F2D59] dark:text-[#F7F9FC] group-hover:text-[#008CA8] dark:group-hover:text-[#38C6E3] transition-colors">
           {course.titulo}
         </h3>
 
-        <p className="mt-2 text-xs text-[#44474F] line-clamp-2 leading-relaxed">
+        <p className="mt-2 text-xs text-[#44474F] dark:text-slate-300 line-clamp-2 leading-relaxed">
           {course.descripcion || course.perfilEgreso}
         </p>
 
         {/* Metadata Details */}
-        <div className="mt-4 pt-4 border-t border-[#F1F5F9] space-y-2 text-xs text-[#44474F]">
+        <div className="mt-4 pt-4 border-t border-[#F1F5F9] dark:border-[#262C34] space-y-2 text-xs text-[#44474F] dark:text-slate-300">
           <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
+            <Clock className="h-3.5 w-3.5 text-[#008CA8] dark:text-[#38C6E3] shrink-0" />
             <span className="truncate">{course.horariosTurno}</span>
           </div>
           <div className="flex items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 text-[#B71322] shrink-0" />
+            <MapPin className="h-3.5 w-3.5 text-[#C8232C] dark:text-[#F87171] shrink-0" />
             <span className="truncate">{course.aula} ({course.sede.split(',')[0]})</span>
           </div>
           {certs.length > 0 && (
             <div className="space-y-1.5 pt-0.5">
               {certs.map((cert, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-slate-700" title={cert}>
-                  <Award className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
-                  <span className="truncate text-[11px] font-medium text-[#1E293B]">{cert}</span>
+                <div key={idx} className="flex items-center gap-2 text-slate-700 dark:text-slate-300" title={cert}>
+                  <Award className="h-3.5 w-3.5 text-[#008CA8] dark:text-[#38C6E3] shrink-0" />
+                  <span className="truncate text-[11px] font-medium text-[#191C1E] dark:text-slate-200">{cert}</span>
                 </div>
               ))}
             </div>
@@ -109,11 +109,11 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
       </div>
 
       {/* Card Footer */}
-      <div className="border-t border-[#F1F5F9] bg-[#F7F9FC] px-5 py-3 flex items-center justify-between">
-        <span className="text-xs font-semibold text-[#0F2D59]">
+      <div className="border-t border-[#F1F5F9] dark:border-[#262C34] bg-[#F7F9FC] dark:bg-[#15181B] px-5 py-3 flex items-center justify-between">
+        <span className="text-xs font-semibold text-[#0F2D59] dark:text-[#E2E8F0]">
           Mas Información
         </span>
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0F2D59] shadow-2xs group-hover:bg-[#0F2D59] group-hover:text-white transition-colors">
+        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white dark:bg-[#242A30] text-[#0F2D59] dark:text-[#F7F9FC] shadow-2xs group-hover:bg-[#0F2D59] dark:group-hover:bg-[#008CA8] group-hover:text-white transition-colors">
           <ChevronRight className="h-4 w-4" />
         </div>
       </div>
