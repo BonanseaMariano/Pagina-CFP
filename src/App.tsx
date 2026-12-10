@@ -335,7 +335,18 @@ export default function App() {
 
           {currentTab === 'faq' && <FaqView />}
 
-          {currentTab === 'institucional' && <InstitutionalView />}
+          {currentTab === 'institucional' && (
+            <InstitutionalView
+              courses={courses}
+              onSelectCategory={(category) => {
+                setSelectedCategory(category);
+                setSelectedTurno('Todos');
+                setSearchQuery('');
+                setCurrentTab('cursos');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
         </main>
 
         {/* Pie de página */}

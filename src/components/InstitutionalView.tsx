@@ -3,8 +3,18 @@ import { CfpLogo } from './CfpLogo';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
 import { Building2, Award, Users, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { CFP_SOCIAL_LINKS, FacebookIcon, InstagramIcon } from './SocialLinks';
+import { Course } from '../types';
+import { TrainingAreasLibrary } from './TrainingAreasLibrary';
 
-export const InstitutionalView: React.FC = () => {
+interface InstitutionalViewProps {
+  courses: Course[];
+  onSelectCategory: (category: string) => void;
+}
+
+export const InstitutionalView: React.FC<InstitutionalViewProps> = ({
+  courses,
+  onSelectCategory,
+}) => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-10 animate-in fade-in duration-200">
       {/* Header */}
@@ -95,6 +105,12 @@ export const InstitutionalView: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Training Areas Tilted Library */}
+      <TrainingAreasLibrary
+        courses={courses}
+        onSelectCategory={onSelectCategory}
+      />
 
       {/* Authorities & Regulation */}
       <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#2A3038] bg-[#F7F9FC] dark:bg-[#191C1E] p-6 sm:p-8">

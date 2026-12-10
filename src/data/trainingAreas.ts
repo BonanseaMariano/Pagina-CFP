@@ -1,0 +1,178 @@
+export interface TrainingArea {
+  id: string;
+  number: string;
+  name: string;
+  description: string;
+  image: string;
+}
+
+export const TRAINING_AREAS: TrainingArea[] = [
+  {
+    id: 'automotor',
+    number: '01',
+    name: 'Mecánica y Electricidad del Automotor',
+    description: 'Diagnóstico, mantenimiento preventivo, motores y sistemas eléctricos vehiculares.',
+    image: '/assets/areas/automotor.jpg',
+  },
+  {
+    id: 'energia-electrica',
+    number: '02',
+    name: 'Energía Eléctrica',
+    description: 'Instalaciones domiciliarias e industriales, tableros, protecciones y energías.',
+    image: '/assets/areas/energia-electrica.jpg',
+  },
+  {
+    id: 'turismo',
+    number: '03',
+    name: 'Turismo',
+    description: 'Servicios turísticos, hospitalidad, guiado y puesta en valor del destino patagónico.',
+    image: '/assets/areas/turismo.jpg',
+  },
+  {
+    id: 'eventos',
+    number: '04',
+    name: 'Eventos y Servicios Asociados',
+    description: 'Organización integral, protocolo, ambientación y logística para eventos sociales y corporativos.',
+    image: '/assets/areas/eventos.jpg',
+  },
+  {
+    id: 'seguridad-medio-ambiente',
+    number: '05',
+    name: 'Seguridad y Medio Ambiente',
+    description: 'Prevención de riesgos laborales, higiene industrial y prácticas ambientales sostenibles.',
+    image: '/assets/areas/seguridad-medio-ambiente.jpg',
+  },
+  {
+    id: 'organizaciones-rrhh',
+    number: '06',
+    name: 'Organizaciones y RRHH',
+    description: 'Administración, gestión contable, liderazgo de equipos y administración de personal.',
+    image: '/assets/areas/organizaciones-rrhh.jpg',
+  },
+  {
+    id: 'gastronomia',
+    number: '07',
+    name: 'Gastronomía',
+    description: 'Cocina profesional, panadería, pastelería y manipulación segura de alimentos.',
+    image: '/assets/areas/gastronomia.jpg',
+  },
+  {
+    id: 'informatica',
+    number: '08',
+    name: 'Informática',
+    description: 'Herramientas digitales, diseño multimedia, redes, soporte técnico y programación.',
+    image: '/assets/areas/informatica.jpg',
+  },
+  {
+    id: 'industria-textil',
+    number: '09',
+    name: 'Industria Textil',
+    description: 'Moldería, corte, confección de indumentaria y operación de máquinas industriales.',
+    image: '/assets/areas/industria-textil.jpg',
+  },
+  {
+    id: 'salud',
+    number: '10',
+    name: 'Salud',
+    description: 'Asistencia sociosanitaria, cuidados integrales, primeros auxilios y apoyo comunitario.',
+    image: '/assets/areas/salud.jpg',
+  },
+  {
+    id: 'construcciones-civiles',
+    number: '11',
+    name: 'Construcciones Civiles',
+    description: 'Albañilería, construcción en seco, instalaciones sanitarias, gas y terminaciones de obra.',
+    image: '/assets/areas/construcciones-civiles.jpg',
+  },
+  {
+    id: 'metalmecanica',
+    number: '12',
+    name: 'Metalmecánica',
+    description: 'Soldadura industrial, herrería de obra, calderería y mecanizado de metales.',
+    image: '/assets/areas/metalmecanica.jpg',
+  },
+  {
+    id: 'servicios-comercio',
+    number: '13',
+    name: 'Servicios para el Comercio',
+    description: 'Atención al cliente, técnicas de venta, gestión de stock y caja comercial.',
+    image: '/assets/areas/servicios-comercio.jpg',
+  },
+  {
+    id: 'industria-madera',
+    number: '14',
+    name: 'Industria de la Madera',
+    description: 'Carpintería de banco y obra, fabricación de mobiliario y manejo seguro de maquinaria.',
+    image: '/assets/areas/industria-madera.jpg',
+  },
+  {
+    id: 'estetica',
+    number: '15',
+    name: 'Estética',
+    description: 'Peluquería, barbería, cosmetología y servicios profesionales de imagen personal.',
+    image: '/assets/areas/estetica.jpg',
+  },
+  {
+    id: 'comunicacion',
+    number: '16',
+    name: 'Comunicación',
+    description: 'Producción audiovisual, locución, fotografía y estrategias de comunicación digital.',
+    image: '/assets/areas/comunicacion.jpg',
+  },
+  {
+    id: 'servicios-generales',
+    number: '17',
+    name: 'Servicios Generales',
+    description: 'Mantenimiento edilicio integral, reparaciones domésticas y oficios de soporte general.',
+    image: '/assets/areas/servicios-generales.jpg',
+  },
+  {
+    id: 'actividad-pesquera',
+    number: '18',
+    name: 'Actividad Pesquera',
+    description: 'Procesamiento, manipulación industrial y oficios vinculados a la cadena marítima regional.',
+    image: '/assets/areas/actividad-pesquera.jpg',
+  },
+  {
+    id: 'produccion-agropecuaria',
+    number: '19',
+    name: 'Producción Agropecuaria',
+    description: 'Horticultura protegida, viveros, manejo de cultivos y producción rural sustentable.',
+    image: '/assets/areas/produccion-agropecuaria.jpg',
+  },
+  {
+    id: 'actividad-vial',
+    number: '20',
+    name: 'Actividad Vial',
+    description: 'Operación de maquinaria vial, mantenimiento de caminos y seguridad en obra pública.',
+    image: '/assets/areas/actividad-vial.jpg',
+  },
+  {
+    id: 'mecanica-ferroviaria',
+    number: '21',
+    name: 'Mecánica Ferroviaria',
+    description: 'Mantenimiento de material rodante, sistemas de tracción e infraestructura ferroviaria.',
+    image: '/assets/areas/mecanica-ferroviaria.jpg',
+  },
+  {
+    id: 'climatizacion',
+    number: '22',
+    name: 'Climatización',
+    description: 'Instalación y reparación de aire acondicionado, calefacción y refrigeración comercial.',
+    image: '/assets/areas/climatizacion.jpg',
+  },
+  {
+    id: 'deportes-recreacion',
+    number: '23',
+    name: 'Deportes y Recreación',
+    description: 'Formación de guardavidas, salvamento acuático, preparación física y dinámicas deportivas comunitarias.',
+    image: '/assets/areas/deportes-recreacion-guardavidas.jpg',
+  },
+  {
+    id: 'electromecanica',
+    number: '24',
+    name: 'Electromecánica',
+    description: 'Mantenimiento industrial, automatización, motores eléctricos y sistemas mecánicos complejos.',
+    image: '/assets/areas/electromecanica.jpg',
+  },
+];
