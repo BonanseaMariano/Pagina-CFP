@@ -3,8 +3,26 @@ import { DEFAULT_COURSES } from '../data/defaultCourses';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
 
 const STORAGE_KEY_CUSTOM_SHEET_URL = 'cfp651_custom_sheet_url';
-const STORAGE_KEY_LAST_COURSES = 'cfp651_live_courses_v3';
+const STORAGE_KEY_LAST_COURSES = 'cfp651_live_courses_v4';
 const STORAGE_KEY_LAST_SYNC_TIME = 'cfp651_last_sync_time';
+
+// Normaliza textos con tildes y caracteres especiales a un slug limpio para URL
+export function slugifyText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+function getShortSedeSlug(sede: string): string {
+  const normalized = slugifyText(sede);
+  if (!normalized) return '';
+  if (normalized.includes('anexo') || normalized.includes('roca')) return 'anexo-roca';
+  if (normalized.includes('central') || normalized.includes('rosales')) return 'sede-central';
+  return normalized.split('-').slice(0, 3).join('-');
+}
 
 // Transforma URLs de Google Drive o imágenes compartidas a enlace directo embebible en <img>
 export function formatImageUrl(url: string): string {
@@ -155,11 +173,7 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
     const titulo = getCol(row, 'titulo', 'title', 'nombre', 'curso', 'nombrecurso');
     if (!titulo) continue; // Skip empty rows
 
-    const id =
-      titulo
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
+    const baseSlug = slugifyText(titulo) || `curso-${i}`;
 
     const rawEstado = getCol(row, 'estado', 'status', 'inscripciones').trim();
     const cleanEstado = rawEstado.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -239,7 +253,7 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
     const rawPerfilEgreso = getCol(row, 'perfilegreso', 'perfil_egreso', 'salidalaboral', 'perfil').trim();
 
     courses.push({
-      id,
+      id: baseSlug,
       titulo,
       categoria: getCol(row, 'categoria', 'rubro', 'sector') || 'Formación Profesional',
       gratuito: getCol(row, 'gratuito', 'arancel') || 'Gratuito y Público',
@@ -267,6 +281,45 @@ export function convertRowsToCourses(rows: string[][]): Course[] {
       planEstudio,
       destacado: getCol(row, 'destacado', 'prioridad').toLowerCase() === 'si' || i <= 3,
     });
+  }
+
+  // Asegurar IDs únicos cuando existen cursos con el mismo título (desempate por turno, sede o sufijo numérico)
+  const baseCounts = new Map<string, number>();
+  const baseTurnoCounts = new Map<string, number>();
+
+  for (const course of courses) {
+    baseCounts.set(course.id, (baseCounts.get(course.id) || 0) + 1);
+    const turnoKey = `${course.id}__${slugifyText(course.turno)}`;
+    baseTurnoCounts.set(turnoKey, (baseTurnoCounts.get(turnoKey) || 0) + 1);
+  }
+
+  const usedIds = new Set<string>();
+  for (const course of courses) {
+    const base = course.id;
+    let candidate = base;
+
+    if ((baseCounts.get(base) || 0) > 1) {
+      const turnoSlug = slugifyText(course.turno);
+      const turnoKey = `${base}__${turnoSlug}`;
+      candidate = turnoSlug ? `${base}-${turnoSlug}` : base;
+
+      if ((baseTurnoCounts.get(turnoKey) || 0) > 1) {
+        const sedeSlug = getShortSedeSlug(course.sede);
+        if (sedeSlug) {
+          candidate = `${candidate}-${sedeSlug}`;
+        }
+      }
+    }
+
+    let finalId = candidate;
+    let suffix = 2;
+    while (usedIds.has(finalId)) {
+      finalId = `${candidate}-${suffix}`;
+      suffix++;
+    }
+
+    usedIds.add(finalId);
+    course.id = finalId;
   }
 
   return courses;
@@ -327,6 +380,7 @@ export const sheetsService = {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem('cfp651_cached_courses');
+        localStorage.removeItem('cfp651_live_courses_v3');
         const cached = localStorage.getItem(STORAGE_KEY_LAST_COURSES);
         if (cached) {
           const parsed = JSON.parse(cached);

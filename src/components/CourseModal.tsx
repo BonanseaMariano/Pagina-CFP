@@ -178,17 +178,57 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
       </div>
     ) : null;
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${course.titulo} - CFP N° 651`,
-        text: `Consultá el curso gratuito de ${course.titulo} en el CFP N° 651 Puerto Madryn.`,
-        url: window.location.href,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
+  const buildCourseShareUrl = (): string => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('curso', course.id);
+      if (url.hash === '#admin' || url.hash === '#gestion') {
+        url.hash = '';
+      }
+      return url.toString();
+    } catch {
+      return `${window.location.origin}/?curso=${encodeURIComponent(course.id)}`;
+    }
+  };
+
+  const copyShareUrlToClipboard = async (shareUrl: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareUrl;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleShare = () => {
+    const shareUrl = buildCourseShareUrl();
+    if (navigator.share) {
+      navigator
+        .share({
+          title: `${course.titulo} - CFP N° 651`,
+          text: `Consultá el curso gratuito de ${course.titulo} en el CFP N° 651 Puerto Madryn.`,
+          url: shareUrl,
+        })
+        .catch((err) => {
+          // Si falla el diálogo nativo (no cancelación del usuario), copiar enlace como respaldo
+          if (err?.name !== 'AbortError') {
+            copyShareUrlToClipboard(shareUrl);
+          }
+        });
+    } else {
+      copyShareUrlToClipboard(shareUrl);
     }
   };
 
@@ -353,7 +393,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
 
             {copied && (
               <div className="mt-2 text-right text-xs font-medium text-emerald-600 animate-in fade-in">
-                ✓ ¡Enlace copiado al portapapeles!
+                ✓ ¡Enlace del curso copiado al portapapeles!
               </div>
             )}
 

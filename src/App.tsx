@@ -3,10 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { AlertCircle, X } from 'lucide-react';
 import { Course, NavigationTab } from './types';
 import { DEFAULT_COURSES } from './data/defaultCourses';
-import { sheetsService } from './services/sheetsService';
+import { sheetsService, slugifyText } from './services/sheetsService';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
 import { CourseCatalog } from './components/CourseCatalog';
@@ -17,6 +18,48 @@ import { InstitutionalView } from './components/InstitutionalView';
 import { ContactModal } from './components/ContactModal';
 import { SheetConfigModal } from './components/SheetConfigModal';
 import { Footer } from './components/Footer';
+
+const DEFAULT_DOCUMENT_TITLE = 'CFP Nº 651 - Centro de Formación Profesional | Puerto Madryn';
+
+function getCourseParamFromUrl(): string | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get('curso');
+    return value && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function setCourseParamInUrl(courseId: string | null, replace = false) {
+  try {
+    const url = new URL(window.location.href);
+    if (courseId) {
+      url.searchParams.set('curso', courseId);
+    } else {
+      url.searchParams.delete('curso');
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      if (replace) {
+        window.history.replaceState(null, '', nextUrl);
+      } else {
+        window.history.pushState(null, '', nextUrl);
+      }
+    }
+  } catch {
+    // ignore URL manipulation errors
+  }
+}
+
+function findCourseBySlug(courses: Course[], rawSlug: string): Course | undefined {
+  const exact = courses.find((c) => c.id === rawSlug);
+  if (exact) return exact;
+  const normalizedTarget = slugifyText(rawSlug);
+  if (!normalizedTarget) return undefined;
+  return courses.find((c) => slugifyText(c.id) === normalizedTarget || slugifyText(c.titulo) === normalizedTarget);
+}
 
 export default function App() {
   const [courses, setCourses] = useState<Course[]>(() => {
@@ -29,14 +72,20 @@ export default function App() {
     return !(cached && cached.length > 0) && DEFAULT_COURSES.length === 0;
   });
 
+  const [hasCompletedInitialSync, setHasCompletedInitialSync] = useState<boolean>(false);
   const [isSheetConfigOpen, setIsSheetConfigOpen] = useState<boolean>(false);
 
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [unavailableCourseNotice, setUnavailableCourseNotice] = useState<boolean>(false);
   const [currentTab, setCurrentTab] = useState<NavigationTab>('cursos');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [selectedTurno, setSelectedTurno] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
+
+  const defaultTitleRef = useRef<string>(
+    typeof document !== 'undefined' && document.title ? document.title : DEFAULT_DOCUMENT_TITLE
+  );
 
   // Carga y sincronización con Google Sheets (silenciosa)
   const handleSyncData = useCallback(async (isInitial = false) => {
@@ -69,6 +118,9 @@ export default function App() {
       // Fallo silencioso de conexión en background para no interrumpir al usuario
     } finally {
       setIsLoading(false);
+      if (isInitial) {
+        setHasCompletedInitialSync(true);
+      }
     }
   }, [courses.length]);
 
@@ -82,6 +134,70 @@ export default function App() {
 
     return () => clearInterval(interval);
   }, [handleSyncData]);
+
+  // Sincronizar el parámetro ?curso=... de la URL con el popup del curso
+  const syncCourseFromUrl = useCallback(
+    (courseList: Course[], isInitialSyncDone: boolean) => {
+      const courseParam = getCourseParamFromUrl();
+      if (!courseParam) {
+        setSelectedCourse(null);
+        return;
+      }
+
+      const matched = findCourseBySlug(courseList, courseParam);
+      if (matched) {
+        setSelectedCourse(matched);
+        setUnavailableCourseNotice(false);
+        setCurrentTab('cursos');
+        if (matched.id !== courseParam) {
+          setCourseParamInUrl(matched.id, true);
+        }
+      } else if (isInitialSyncDone) {
+        setSelectedCourse(null);
+        setUnavailableCourseNotice(true);
+        setCurrentTab('cursos');
+        setCourseParamInUrl(null, true);
+      }
+    },
+    []
+  );
+
+  // Abrir curso automáticamente si llega con ?curso=... al cargar o actualizar datos
+  useEffect(() => {
+    if (getCourseParamFromUrl()) {
+      syncCourseFromUrl(courses, hasCompletedInitialSync);
+    }
+  }, [courses, hasCompletedInitialSync, syncCourseFromUrl]);
+
+  // Escuchar navegación Atrás / Adelante del navegador
+  useEffect(() => {
+    const handlePopState = () => {
+      syncCourseFromUrl(courses, hasCompletedInitialSync);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [courses, hasCompletedInitialSync, syncCourseFromUrl]);
+
+  // Actualizar el título de la pestaña del navegador según el curso abierto
+  useEffect(() => {
+    if (selectedCourse) {
+      document.title = `${selectedCourse.titulo} | CFP Nº 651`;
+    } else {
+      document.title = defaultTitleRef.current;
+    }
+  }, [selectedCourse]);
+
+  const handleOpenCourse = useCallback((course: Course) => {
+    setSelectedCourse(course);
+    setUnavailableCourseNotice(false);
+    setCourseParamInUrl(course.id, false);
+  }, []);
+
+  const handleCloseCourse = useCallback(() => {
+    setSelectedCourse(null);
+    setCourseParamInUrl(null, false);
+  }, []);
 
   // Detectar acceso al endpoint administrativo (/admin, /gestion, #admin, ?admin=true)
   useEffect(() => {
@@ -116,9 +232,9 @@ export default function App() {
     setIsSheetConfigOpen(false);
     // Limpiar hash o query sin recargar la página si entró por ahí
     if (window.location.hash === '#admin' || window.location.hash === '#gestion') {
-      window.history.replaceState(null, '', window.location.pathname);
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     } else if (window.location.pathname.includes('/admin') || window.location.pathname.includes('/gestion')) {
-      window.history.replaceState(null, '', '/');
+      window.history.replaceState(null, '', `/${window.location.search}`);
     }
   };
 
@@ -152,6 +268,28 @@ export default function App() {
           }}
         />
 
+        {/* Aviso si se accedió a un enlace de un curso que ya no está disponible */}
+        {unavailableCourseNotice && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 animate-in fade-in duration-200">
+            <div className="mx-auto flex max-w-7xl items-start sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-2.5 text-amber-950">
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <p className="text-xs sm:text-sm font-medium leading-snug">
+                  <span className="font-bold">Curso no disponible:</span> El curso al que intentaste acceder ya no se encuentra en la oferta vigente. Podés explorar todos los cursos activos a continuación.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUnavailableCourseNotice(false)}
+                className="rounded-lg p-1.5 text-amber-800 hover:bg-amber-100 transition-colors shrink-0 cursor-pointer"
+                aria-label="Cerrar aviso"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Vistas Principales */}
         <main className="flex-1">
           {currentTab === 'cursos' && (
@@ -168,7 +306,7 @@ export default function App() {
 
               <CourseCatalog
                 courses={courses}
-                onSelectCourse={(course) => setSelectedCourse(course)}
+                onSelectCourse={handleOpenCourse}
                 searchQuery={searchQuery}
                 selectedCategory={selectedCategory}
                 selectedTurno={selectedTurno}
@@ -207,7 +345,7 @@ export default function App() {
       {/* Modal de Detalle de Curso */}
       <CourseModal
         course={selectedCourse}
-        onClose={() => setSelectedCourse(null)}
+        onClose={handleCloseCourse}
         onOpenContact={() => setIsContactOpen(true)}
       />
 
