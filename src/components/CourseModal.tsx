@@ -234,8 +234,13 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
   };
 
   const categoryTheme = getCategoryTheme(course.categoria);
-  const inscriptionPeriod = formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
-  const cursadaPeriod = formatDateRangeAr(course.inicioCursada, course.finCursada);
+  const isFinalizado = course.estado === 'Finalizado';
+  const inscriptionPeriod = isFinalizado
+    ? ''
+    : formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
+  const cursadaPeriod = isFinalizado
+    ? ''
+    : formatDateRangeAr(course.inicioCursada, course.finCursada);
 
   const handlePrint = () => {
     setPrintNotice(null);
@@ -432,7 +437,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                 {cursadaPeriod && (
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs text-[#0F2D59] shadow-2xs">
                     <Clock className="h-3.5 w-3.5 text-[#008CA8] shrink-0" />
-                    <span className="font-semibold text-[#44474F]">Cursada:</span>
+                    <span className="font-semibold text-[#44474F]">Cursada (estimativa):</span>
                     <span className="font-bold">{cursadaPeriod}</span>
                   </div>
                 )}
@@ -681,7 +686,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                     {cursadaPeriod && (
                       <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
                         <span className="text-xs font-semibold text-[#008CA8] uppercase tracking-wider">
-                          Período de Cursada
+                          Período de Cursada (Estimativo)
                         </span>
                         <p className="mt-1 text-sm font-bold text-[#0F2D59]">
                           {cursadaPeriod}
@@ -719,6 +724,15 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
                       <p className="mt-1 text-sm font-bold text-[#0F2D59]">{course.sede}</p>
                     </div>
                   </div>
+
+                  {cursadaPeriod && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold">Aclaración sobre fechas de cursada:</span> Las fechas de cursada son estimativas y pueden verse sujetas a cambios o reprogramaciones por factores como licencias u otras ausencias de clases que luego deban recuperarse.
+                      </div>
+                    </div>
+                  )}
 
                   <div className="rounded-xl border border-[#E2E8F0] p-4 bg-white flex items-center justify-between">
                     <div>
@@ -837,7 +851,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
           {cursadaPeriod && (
             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#008CA8]">
-                Período de Cursada
+                Período de Cursada (Estimativo)
               </span>
               <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{cursadaPeriod}</p>
             </div>
@@ -869,6 +883,12 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
             <p className="mt-0.5 text-xs font-bold text-[#0F2D59]">{course.sede}</p>
           </div>
         </div>
+
+        {cursadaPeriod && (
+          <p className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-[11px] italic text-[#44474F] print-avoid-break">
+            <strong className="not-italic text-[#0F2D59]">Aclaración sobre fechas de cursada:</strong> Las fechas de cursada son estimativas y pueden verse sujetas a cambios o reprogramaciones por factores como licencias u otras ausencias de clases que luego deban recuperarse.
+          </p>
+        )}
 
         {/* Plan de Estudio (solo si existe) */}
         {hasPlanEstudio && (

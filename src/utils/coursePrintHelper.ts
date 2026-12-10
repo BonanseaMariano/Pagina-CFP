@@ -257,8 +257,13 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
   const gridGap = 3.5;
   const boxW = (contentWidth - gridGap) / 2;
 
-  const inscriptionPeriod = formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
-  const cursadaPeriod = formatDateRangeAr(course.inicioCursada, course.finCursada);
+  const isFinalizado = course.estado === 'Finalizado';
+  const inscriptionPeriod = isFinalizado
+    ? ''
+    : formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
+  const cursadaPeriod = isFinalizado
+    ? ''
+    : formatDateRangeAr(course.inicioCursada, course.finCursada);
 
   const metaItems: Array<{ label: string; value: string }> = [];
   if (inscriptionPeriod) {
@@ -269,7 +274,7 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
   }
   if (cursadaPeriod) {
     metaItems.push({
-      label: 'PERÍODO DE CURSADA',
+      label: 'PERÍODO DE CURSADA (ESTIMATIVO)',
       value: sanitizePdfText(cursadaPeriod),
     });
   }
@@ -326,6 +331,20 @@ export function downloadCoursePdf(course: Course, certs: string[]): void {
     });
 
     y += rowH + 3;
+  }
+
+  if (cursadaPeriod) {
+    const cursadaNote = sanitizePdfText(
+      'Aclaración sobre fechas de cursada: Las fechas de cursada son estimativas y pueden verse sujetas a cambios o reprogramaciones por factores como licencias u otras ausencias de clases que luego deban recuperarse.'
+    );
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8);
+    const noteLines = doc.splitTextToSize(cursadaNote, contentWidth - 4);
+    const noteH = noteLines.length * 3.8 + 2;
+    ensureSpace(noteH + 2);
+    doc.setTextColor(...mutedRgb);
+    doc.text(noteLines, margin + 2, y + 1.5);
+    y += noteH + 2;
   }
 
   y += 2;
