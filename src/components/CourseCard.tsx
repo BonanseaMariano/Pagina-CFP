@@ -3,7 +3,7 @@ import { Course } from '../types';
 import { CourseStatusBadge } from './CourseStatusBadge';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
 import { Clock, MapPin, Award, ChevronRight } from 'lucide-react';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { getCategoryIcon, getCategoryTheme } from '../utils/categoryIcons';
 
 interface CourseCardProps {
   course: Course;
@@ -11,7 +11,8 @@ interface CourseCardProps {
 }
 
 export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
-  const categoryIcon = getCategoryIcon(course.categoria);
+  const categoryTheme = getCategoryTheme(course.categoria);
+  const categoryIcon = getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0');
 
   const certs =
     course.certificaciones && course.certificaciones.length > 0
@@ -25,6 +26,9 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
       onClick={() => onSelect(course)}
       className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#008CA8] hover:shadow-lg cursor-pointer"
     >
+      {/* Category Brand Gradient Bar */}
+      <div className={`h-1 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
+
       {/* Top Image Container */}
       <div className="relative h-48 w-full overflow-hidden bg-slate-900">
         <img
@@ -43,9 +47,13 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
 
         {/* Category Pill Tag */}
         <div className="absolute top-3 left-3 z-10 max-w-[calc(100%-1.5rem)] xl:max-w-[calc(100%-11.5rem)]">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-[#0F2D59] shadow-xs max-w-full">
-            {categoryIcon}
-            <span className="truncate">{course.categoria}</span>
+          <div className="inline-flex max-w-full rounded-full bg-white shadow-xs">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold max-w-full ${categoryTheme.pillClass}`}
+            >
+              {categoryIcon}
+              <span className="truncate">{course.categoria}</span>
+            </div>
           </div>
         </div>
 
@@ -65,8 +73,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
-          <span className="font-semibold text-[#008CA8]">{course.categoria}</span>
-          <span className="font-medium text-slate-400">{course.duracion}</span>
+          <span className={`font-bold truncate ${categoryTheme.textClass}`}>{course.categoria}</span>
+          <span className="font-medium text-slate-400 shrink-0">{course.duracion}</span>
         </div>
 
         <h3 className="font-heading text-lg font-bold leading-snug text-[#0F2D59] group-hover:text-[#008CA8] transition-colors">

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Course } from '../types';
 import { CourseStatusBadge } from './CourseStatusBadge';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { getCategoryIcon, getCategoryTheme } from '../utils/categoryIcons';
 import {
   X,
   CheckCircle2,
@@ -186,6 +186,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
     }
   };
 
+  const categoryTheme = getCategoryTheme(course.categoria);
+
   const handlePrint = () => {
     window.print();
   };
@@ -198,15 +200,22 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
       className="fixed inset-0 z-50 overflow-y-auto bg-[#00183b]/60 backdrop-blur-xs p-2.5 sm:p-4 md:p-6 lg:p-8 animate-in fade-in duration-200 flex justify-center items-start"
     >
       <div className="relative my-4 sm:my-6 w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden">
+        {/* Category Brand Gradient Bar */}
+        <div className={`h-1.5 w-full bg-gradient-to-r ${categoryTheme.accentBarClass}`} />
+
         {/* Header with Badges and Close Button */}
         <div className="border-b border-[#E2E8F0] bg-[#F7F9FC] px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Top Badges Row matching Image 2 */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Category Badge */}
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#008CA8]/30 bg-[#E6F4F7] px-3 py-1 text-xs font-semibold text-[#008CA8]">
-                {getCategoryIcon(course.categoria)}
-                <span>{course.categoria}</span>
+              <div className="inline-flex rounded-full bg-white shadow-2xs">
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${categoryTheme.pillClass}`}
+                >
+                  {getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0')}
+                  <span>{course.categoria}</span>
+                </div>
               </div>
 
               {/* Enrollment Status Badge */}
@@ -276,7 +285,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
               {course.titulo}
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-[#44474F]">
-              {course.categoria} <span className="text-[#747780]">•</span> {course.gratuito}
+              <span className={`font-bold ${categoryTheme.textClass}`}>{course.categoria}</span>{' '}
+              <span className="text-[#747780]">•</span> {course.gratuito}
             </p>
             {course.descripcion && (
               <p className="mt-2.5 text-xs sm:text-sm text-[#334155] leading-relaxed max-w-4xl">
