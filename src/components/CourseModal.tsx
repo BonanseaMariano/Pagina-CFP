@@ -235,6 +235,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
 
   const categoryTheme = getCategoryTheme(course.categoria);
   const isFinalizado = course.estado === 'Finalizado';
+  const isOpenEnrollment = course.estado.toLowerCase().includes('abierta');
   const inscriptionPeriod = isFinalizado
     ? ''
     : formatDateRangeAr(course.inicioInscripcion, course.finInscripcion);
@@ -424,6 +425,19 @@ export const CourseModal: React.FC<CourseModalProps> = ({ course, onClose, onOpe
               <p className="mt-2.5 text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed max-w-4xl">
                 {course.descripcion}
               </p>
+            )}
+            {isOpenEnrollment && (
+              <div className="mt-3 flex items-start sm:items-center gap-2.5 rounded-xl border border-[#C8232C]/35 dark:border-[#C8232C]/55 bg-[#FFF1F2] dark:bg-[#C8232C]/15 px-3.5 py-2.5 max-w-4xl">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#C8232C] text-white shadow-2xs mt-0.5 sm:mt-0">
+                  <AlertCircle className="h-4 w-4" />
+                </span>
+                <p className="text-xs sm:text-sm leading-snug text-[#191C1E] dark:text-slate-200">
+                  <strong className="font-heading font-extrabold text-[#C8232C] dark:text-[#FCA5A5]">
+                    ¡Cupos Limitados!
+                  </strong>{' '}
+                  Las vacantes se asignan presencialmente por orden de llegada con la documentación completa. Acercate cuanto antes a concretar tu inscripción.
+                </p>
+              </div>
             )}
             {(inscriptionPeriod || cursadaPeriod) && (
               <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">

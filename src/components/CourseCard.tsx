@@ -2,7 +2,7 @@ import React from 'react';
 import { Course } from '../types';
 import { CourseStatusBadge } from './CourseStatusBadge';
 import { CFP_FACADE_IMAGE } from '../data/cfpFacadeImage';
-import { Clock, MapPin, Award, ChevronRight } from 'lucide-react';
+import { Clock, MapPin, Award, ChevronRight, AlertCircle } from 'lucide-react';
 import { getCategoryIcon, getCategoryTheme } from '../utils/categoryIcons';
 
 interface CourseCardProps {
@@ -13,6 +13,7 @@ interface CourseCardProps {
 export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
   const categoryTheme = getCategoryTheme(course.categoria);
   const categoryIcon = getCategoryIcon(course.categoria, 'h-3.5 w-3.5 shrink-0');
+  const isOpenEnrollment = course.estado.toLowerCase().includes('abierta');
 
   const certs =
     course.certificaciones && course.certificaciones.length > 0
@@ -69,6 +70,19 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect }) => {
           </span>
         </div>
       </div>
+
+      {/* Urgent Enrollment Callout (Only when Inscripciones Abiertas) */}
+      {isOpenEnrollment && (
+        <div className="flex items-center justify-between gap-2 bg-[#C8232C] px-4 py-1.5 text-white">
+          <span className="inline-flex items-center gap-1.5 font-heading text-xs font-extrabold tracking-wide whitespace-nowrap">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>¡Cupos Limitados!</span>
+          </span>
+          <span className="text-[11px] font-medium text-white/90 truncate">
+            Por orden de llegada
+          </span>
+        </div>
+      )}
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-5">
