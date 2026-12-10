@@ -107,9 +107,9 @@ const CATEGORY_RULES: CategoryRule[] = [
       filterActiveClass: 'bg-[#CA8A04] text-white border-[#FDE047] ring-2 ring-[#FDE047]/60 shadow-xs',
     },
   },
-  // 3. Turismo
+  // 3. Turismo y Hotelería
   {
-    match: (c) => c.includes('turismo'),
+    match: (c) => c.includes('turismo') || c.includes('hoteleria'),
     theme: {
       id: 'turismo',
       isMatched: true,
@@ -164,9 +164,9 @@ const CATEGORY_RULES: CategoryRule[] = [
       filterActiveClass: 'bg-[#15803D] text-white border-[#4ADE80] ring-2 ring-[#4ADE80]/50 shadow-xs',
     },
   },
-  // 6. Organizaciones y RRHH
+  // 6. Recursos Humanos
   {
-    match: (c) => c.includes('organizaciones') || c.includes('rrhh') || c.includes('recursos humanos'),
+    match: (c) => c.includes('recursos humanos') || c.includes('rrhh') || c.includes('organizaciones'),
     theme: {
       id: 'organizaciones-rrhh',
       isMatched: true,
@@ -183,9 +183,9 @@ const CATEGORY_RULES: CategoryRule[] = [
       filterActiveClass: 'bg-[#1D4ED8] text-white border-[#93C5FD] ring-2 ring-[#93C5FD]/50 shadow-xs',
     },
   },
-  // 7. Gastronomía
+  // 7. Industria Alimentaria
   {
-    match: (c) => c.includes('gastronomia'),
+    match: (c) => c.includes('alimentaria') || c.includes('gastronomia'),
     theme: {
       id: 'gastronomia',
       isMatched: true,
@@ -297,7 +297,7 @@ const CATEGORY_RULES: CategoryRule[] = [
       filterActiveClass: 'bg-[#1F2937] text-white border-[#9CA3AF] ring-2 ring-[#9CA3AF]/60 shadow-xs',
     },
   },
-  // 13. Servicios para el Comercio
+  // 13. Servicios para la Industria y el Comercio
   {
     match: (c) => c.includes('comercio'),
     theme: {

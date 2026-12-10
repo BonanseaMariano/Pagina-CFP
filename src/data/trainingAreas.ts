@@ -21,7 +21,7 @@ export const TRAINING_AREAS: TrainingArea[] = [
   {
     id: 'turismo',
     number: '03',
-    name: 'Turismo',
+    name: 'Turismo y Hotelería',
     image: '/assets/areas/turismo.jpg',
   },
   {
@@ -39,13 +39,13 @@ export const TRAINING_AREAS: TrainingArea[] = [
   {
     id: 'organizaciones-rrhh',
     number: '06',
-    name: 'Organizaciones y RRHH',
+    name: 'Recursos Humanos',
     image: '/assets/areas/organizaciones-rrhh.jpg',
   },
   {
     id: 'gastronomia',
     number: '07',
-    name: 'Gastronomía',
+    name: 'Industria Alimentaria',
     image: '/assets/areas/gastronomia.jpg',
   },
   {
@@ -81,7 +81,7 @@ export const TRAINING_AREAS: TrainingArea[] = [
   {
     id: 'servicios-comercio',
     number: '13',
-    name: 'Servicios para el Comercio',
+    name: 'Servicios para la Industria y el Comercio',
     image: '/assets/areas/servicios-comercio.jpg',
   },
   {
